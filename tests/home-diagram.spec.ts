@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 /**
  * Home page headline as the owner's diagram (2026-10-01): The Power of Partnership, with the
- * brand line "Built by owners, for owners." under it since 2026-11-21 (Ross) ·
+ * brand line "Partners from the first drawing to the last service call." under it since 2026-12-02 (Ross; "Built by owners, for owners." 2026-11-21 to 12-02) ·
  * Solar | Battery Storage | Microgrids · Performance built · for · four market boxes that
  * open their section of the Markets page.
  */
@@ -20,7 +20,7 @@ test('the diagram reads top to bottom like the owner’s example', async ({ page
   await page.goto('');
   const d = diagram(page);
   await expect(d.locator('h1')).toHaveText('The Power of Partnership');
-  await expect(d.locator('.partnership__tagline')).toHaveText('Built by owners, for owners.');
+  await expect(d.locator('.partnership__tagline')).toHaveText('Partners from the first drawing to the last service call.');
   // Four services, as plain labels for now (owner, 2026-10-01).
   await expect(d.locator('.partnership__services li')).toHaveText([
     'Solar',

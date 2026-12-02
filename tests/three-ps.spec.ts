@@ -8,8 +8,8 @@ import { sitemapPaths } from './routes';
  * 1910 Legacy's consolidated record, and the GE Florence quote as the client testimonial.
  */
 
-const BRAND_LINE = 'Built by owners, for owners.';
-const BRAND_STATEMENT = 'Your name is on the plant. Ours is on the work.';
+const BRAND_LINE = 'Partners from the first drawing to the last service call.';
+const BRAND_STATEMENT = 'One contract. One company answering for the whole project.';
 
 test('no page carries the concept review scaffolding or the retired wording', async ({ page }) => {
   for (const path of ['', ...sitemapPaths()]) {

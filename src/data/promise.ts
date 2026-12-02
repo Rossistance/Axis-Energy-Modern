@@ -11,10 +11,12 @@ import { stateList } from '@lib/format';
  * The brand line under "The Power of Partnership" on the home page, also the Why Axis header,
  * and the line that follows it in the hero (Ross, 2026-11-21). They replace the three-beat
  * promise "Built right. Energized on schedule. Performing for years.", whose third beat never
- * read right and repeated the diagram's "Performance built".
+ * read right and repeated the diagram's "Performance built". Since 2026-12-02 (Ross) the line
+ * and statement describe Axis as the one contract holder, not the doer of every task: engineering
+ * and often construction and maintenance are subcontracted, and Axis answers for all of it.
  */
-export const brandLine = 'Built by owners, for owners.';
-export const brandStatement = 'Your name is on the plant. Ours is on the work.';
+export const brandLine = 'Partners from the first drawing to the last service call.';
+export const brandStatement = 'One contract. One company answering for the whole project.';
 
 export interface Commitment {
   icon: string;
