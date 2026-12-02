@@ -43,7 +43,7 @@ export const commitments: Commitment[] = [
   {
     icon: 'lucide:zap',
     title: 'We own energization',
-    body: 'Medium-voltage work, the point of interconnection, cable testing and commissioning are led by our own electrical team, so there is no hand-off at the step where projects most often stall. Our electrical roots go back to 1910, and VLF / Tan Delta cable testing is done in house.',
+    body: 'Medium-voltage work, the point of interconnection, cable testing and commissioning are done by our own electricians or our sister company White Electrical, or on larger jobs by electrical subcontractors under our management, so there is no hand-off at the step where projects most often stall. Our electrical roots go back to 1910, and VLF / Tan Delta cable testing is part of that work.',
     link: {
       label: 'Electrical infrastructure',
       href: '/services/electrical-infrastructure-and-commissioning/',

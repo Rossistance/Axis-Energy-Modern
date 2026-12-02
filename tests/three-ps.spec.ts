@@ -39,6 +39,10 @@ test('no page carries the concept review scaffolding or the retired wording', as
       'great peace of mind',
       'competitive price',
       'well versed in an assortment',
+      // Electrical work is done by Axis or White Electrical, or subbed on larger jobs (Ross, 2026-12-02).
+      'done in house',
+      'led in house',
+      'our own electrical team',
     ]) {
       expect.soft(text.includes(retired), `${path || '/'}: "${retired}"`).toBe(false);
     }
