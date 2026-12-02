@@ -1,5 +1,10 @@
 ---
-/** The seven commitments on Why Axis (src/data/promise.ts); each body carries its own proof. */
+/**
+ * The seven commitments on Why Axis (src/data/promise.ts); each body carries its own proof.
+ * Since 2026-12-02 they read as a numbered list of rows (number, icon and title on the left,
+ * the passage and its link on the right) instead of a card grid, where the longer passages
+ * made the cards uneven and the seventh card twice as wide (Ross, 2026-12-02).
+ */
 import { Icon } from 'astro-icon/components';
 import { commitments } from '@data/promise';
 import { href } from '@lib/href';
@@ -7,7 +12,7 @@ import { href } from '@lib/href';
 
 <ol class="promise-list" data-reveal-group>
   {commitments.map((c, i) => (
-    <li class="card promise-item">
+    <li class="promise-item">
       <div class="promise-item__head">
         <span class="promise-item__num" aria-hidden="true">
           {String(i + 1).padStart(2, '0')}
@@ -15,14 +20,16 @@ import { href } from '@lib/href';
         <span class="icon-tile promise-item__icon">
           <Icon name={c.icon} />
         </span>
+        <h3>{c.title}</h3>
       </div>
-      <h3>{c.title}</h3>
-      <p>{c.body}</p>
-      {c.link && (
-        <a class="link-arrow promise-item__link" href={href(c.link.href)}>
-          {c.link.label} <Icon name="lucide:arrow-right" class="icon" />
-        </a>
-      )}
+      <div class="promise-item__body">
+        <p>{c.body}</p>
+        {c.link && (
+          <a class="link-arrow promise-item__link" href={href(c.link.href)}>
+            {c.link.label} <Icon name="lucide:arrow-right" class="icon" />
+          </a>
+        )}
+      </div>
     </li>
   ))}
 </ol>
@@ -32,67 +39,59 @@ import { href } from '@lib/href';
     list-style: none;
     margin: clamp(1.5rem, 3vw, 2.25rem) 0 0;
     padding: 0;
-    display: grid;
-    gap: 1.25rem;
-  }
-
-  @media (min-width: 720px) {
-    .promise-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 1100px) {
-    .promise-list {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .promise-item:nth-child(n + 5) {
-      grid-column: span 1;
-    }
-
-    .promise-item:last-child {
-      grid-column: span 2;
-    }
+    border-top: 1px solid var(--line);
   }
 
   .promise-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    border-top: 4px solid var(--brand-green);
+    display: grid;
+    gap: 0.6rem 2.5rem;
+    padding: clamp(1.1rem, 2.2vw, 1.5rem) 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  @media (min-width: 860px) {
+    .promise-item {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+    }
   }
 
   .promise-item__head {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto auto 1fr;
     align-items: center;
-    justify-content: space-between;
+    gap: 0.85rem;
   }
 
   .promise-item__num {
     font-family: var(--font-display, inherit);
-    font-size: 1.6rem;
+    font-size: 1.35rem;
     font-weight: 800;
     color: var(--brand-navy);
-    opacity: 0.25;
+    opacity: 0.3;
+    font-variant-numeric: tabular-nums;
   }
 
   .promise-item h3 {
-    font-size: 1.12rem;
-    margin: 0.2rem 0 0;
+    font-size: 1.15rem;
+    margin: 0;
+  }
+
+  .promise-item__body {
+    display: grid;
+    gap: 0.45rem;
+    justify-items: start;
   }
 
   .promise-item p {
     margin: 0;
     color: var(--text-muted);
-    font-size: 0.95rem;
+    font-size: 0.98rem;
+    max-width: 68ch;
   }
 
   .promise-item__link {
     display: inline-flex;
-    align-self: start;
-    margin-top: auto;
-    padding-top: 0.4rem;
     font-size: 0.9rem;
   }
 </style>
