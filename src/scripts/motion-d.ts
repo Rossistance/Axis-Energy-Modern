@@ -320,3 +320,17 @@ window.addEventListener('resize', setHeaderOffset);
 document.addEventListener('click', (e) => {
   if ((e.target as HTMLElement).closest('.preview-ribbon button')) requestAnimationFrame(setHeaderOffset);
 });
+
+/* ---------- Logo and header shimmer, once on page open ---------- */
+{
+  const logo = document.querySelector<HTMLImageElement>('.brand__logo');
+  if (logo && !reduce) {
+    const start = () => {
+      document.querySelector<HTMLElement>('.brand')?.style.setProperty('--logo-mask', `url("${logo.currentSrc || logo.src}")`);
+      root.classList.add('md-shimmer');
+      window.setTimeout(() => root.classList.remove('md-shimmer'), 4000);
+    };
+    if (logo.complete) start();
+    else logo.addEventListener('load', start, { once: true });
+  }
+}
