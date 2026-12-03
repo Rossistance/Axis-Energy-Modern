@@ -259,3 +259,17 @@ if (header && !reduce) {
     { passive: true },
   );
 }
+
+/* ---------- Glow that follows the pointer (contact band) ---------- */
+if (finePointer && !reduce) {
+  document.querySelectorAll<HTMLElement>('[data-glow]').forEach((el) => {
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--gx', `${Math.round(e.clientX - r.left)}px`);
+      el.style.setProperty('--gy', `${Math.round(e.clientY - r.top)}px`);
+    });
+  });
+}
+
+/* The home page's three "gaps we have closed" links tilt like cards. */
+document.querySelectorAll<HTMLElement>('.three-ps__projects a').forEach((a) => a.setAttribute('data-tilt', ''));

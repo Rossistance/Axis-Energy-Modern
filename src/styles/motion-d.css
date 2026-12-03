@@ -279,3 +279,38 @@ html.md:not(.md-reduce) .section-heading[data-m='rise']:not(.m-in) {
   opacity: 1;
   transform: none;
 }
+
+/* ---------- Menus: items arrive one after another ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html.md .has-submenu.is-open .submenu > li,
+  html.md .has-submenu:focus-within .submenu > li {
+    animation: sub-in 420ms var(--m-ease) both;
+  }
+
+  html.md .submenu > li:nth-child(2) { animation-delay: 40ms; }
+  html.md .submenu > li:nth-child(3) { animation-delay: 80ms; }
+  html.md .submenu > li:nth-child(4) { animation-delay: 120ms; }
+  html.md .submenu > li:nth-child(5) { animation-delay: 160ms; }
+  html.md .submenu > li:nth-child(6) { animation-delay: 200ms; }
+  html.md .submenu > li:nth-child(n + 7) { animation-delay: 240ms; }
+}
+
+@keyframes sub-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Text links: underline draws from the left ---------- */
+html.md main p a:not(.btn),
+html.md .link-arrow {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1.5px;
+  transition: background-size 450ms var(--m-ease);
+}
+
+html.md main p a:not(.btn):hover,
+html.md .link-arrow:hover {
+  background-size: 100% 1.5px;
+}
