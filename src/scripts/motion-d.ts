@@ -81,6 +81,7 @@ const entrances = document.querySelectorAll<HTMLElement>(
   '[data-m], [data-m-stagger], [data-count], [data-odometer], [data-m-once]',
 );
 const show = (el: Element) => el.classList.add('m-in');
+const pending = new Set<Element>(entrances);
 // Two frames later, so the hidden state has painted and the entrance is seen.
 const showSoon = (el: Element) =>
   requestAnimationFrame(() => requestAnimationFrame(() => show(el)));
@@ -93,12 +94,28 @@ if (reduce || !('IntersectionObserver' in window)) {
         if (e.isIntersecting) {
           showSoon(e.target);
           io.unobserve(e.target);
+          pending.delete(e.target);
         }
       });
     },
     { rootMargin: '0px 0px -22% 0px', threshold: 0 },
   );
   entrances.forEach((el) => io.observe(el));
+  // At the foot of the page, anything still waiting below the trigger line is shown.
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!pending.size) return;
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8) {
+        pending.forEach((el) => {
+          io.unobserve(el);
+          showSoon(el);
+        });
+        pending.clear();
+      }
+    },
+    { passive: true },
+  );
 }
 
 /* ---------- Scroll loop: parallax, scrub, reading focus, header ---------- */

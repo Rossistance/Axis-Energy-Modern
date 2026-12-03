@@ -6,9 +6,9 @@ interface Props {
 const { steps } = Astro.props;
 ---
 
-<ol class="timeline" data-reveal-group>
+<ol class="timeline" data-reveal-group data-scrub style={`--n: ${steps.length}`}>
   {steps.map((step, i) => (
-    <li class="timeline__step">
+    <li class="timeline__step" style={`--k: ${i}`}>
       <span class="timeline__num" aria-hidden="true">
         {String(i + 1).padStart(2, '0')}
       </span>
@@ -104,6 +104,32 @@ const { steps } = Astro.props;
       -webkit-text-fill-color: var(--text-muted);
       color: var(--text-muted);
       background: none;
+    }
+  }
+
+  /* Prototype D: the line fills step by step as the section scrolls through; each step
+     lights when the fill reaches it. */
+  @media (min-width: 900px) {
+    .timeline__step {
+      --lit: clamp(0, calc(var(--p, 1) * var(--n) - var(--k)), 1);
+      box-shadow: 0 0 0 1px rgba(0, 135, 82, calc(var(--lit) * 0.9)),
+        0 18px 40px -26px rgba(0, 135, 82, calc(var(--lit) * 0.9));
+      transition: box-shadow 300ms ease;
+    }
+
+    .timeline__step::before {
+      background: linear-gradient(
+        90deg,
+        var(--brand-green) calc(var(--lit) * 100%),
+        var(--line) calc(var(--lit) * 100%)
+      );
+    }
+
+    .timeline__step::after {
+      transform: scale(calc(1 + var(--lit) * 0.45));
+      box-shadow:
+        0 0 0 4px #fff,
+        0 0 0 calc(4px + var(--lit) * 6px) rgba(63, 207, 196, calc(var(--lit) * 0.35));
     }
   }
 </style>

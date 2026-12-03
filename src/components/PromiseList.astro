@@ -10,7 +10,7 @@ import { commitments } from '@data/promise';
 import { href } from '@lib/href';
 ---
 
-<ol class="promise-list" data-reveal-group>
+<ol class="promise-list" data-reveal-group data-focus-list>
   {commitments.map((c, i) => (
     <li class="promise-item">
       <div class="promise-item__head">
@@ -93,5 +93,29 @@ import { href } from '@lib/href';
   .promise-item__link {
     display: inline-flex;
     font-size: 0.9rem;
+  }
+
+  /* Prototype D: each number stamps in as its row arrives; on desktop the row you are
+     reading is in full and the others step back. */
+  :global(html.md:not(.md-reduce)) .promise-list:not(.m-in) .promise-item__num {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+
+  :global(html.md) .promise-item__num {
+    display: inline-block;
+    transition:
+      opacity 500ms ease,
+      transform 700ms cubic-bezier(0.2, 0.9, 0.1, 1);
+    transition-delay: calc(250ms + var(--i, 0) * 120ms);
+  }
+
+  :global(html.md) .promise-item.is-focus .promise-item__num {
+    opacity: 0.9;
+    color: var(--brand-green);
+  }
+
+  :global(html.md) .promise-item.is-focus .promise-item__icon {
+    box-shadow: 0 0 0 6px rgba(63, 207, 196, 0.18);
   }
 </style>
