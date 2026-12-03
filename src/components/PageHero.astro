@@ -47,7 +47,7 @@ const widths = photo
   aria-labelledby="page-title"
 >
   {photo && (
-    <div class="page-hero__photo" aria-hidden="true" style={`--pos: ${photo.position ?? 'center'}`}>
+    <div class="page-hero__photo" aria-hidden="true" style={`--pos: ${photo.position ?? 'center'}`} data-parallax="0.32">
       <Picture
         src={photo.src}
         alt=""
@@ -67,6 +67,7 @@ const widths = photo
       <div class="page-hero__copy">
         {eyebrow && <p class="eyebrow">{eyebrow}</p>}
         <h1 id="page-title">{title}</h1>
+        <span class="page-hero__rule" aria-hidden="true"></span>
         {lead && <p class="lead">{lead}</p>}
         <slot />
       </div>
@@ -211,5 +212,70 @@ const widths = photo
     .page-hero--narrow .page-hero__copy {
       max-width: none;
     }
+  }
+
+  /* ---------- Prototype D page hero ---------- */
+  .page-hero__photo {
+    inset: -18% 0 0;
+  }
+
+  .page-hero__rule {
+    display: block;
+    width: min(220px, 40%);
+    height: 3px;
+    margin-top: 0.9rem;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--brand-green-bright), var(--aqua-400), transparent);
+    transform-origin: left center;
+  }
+
+  @media (min-width: 900px) {
+    .page-hero__inner {
+      min-height: calc(var(--page-hero-min) + 72px);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.md) .page-hero__photo :global(picture) {
+      display: block;
+      animation: ph-wipe 1.6s cubic-bezier(0.2, 0.9, 0.1, 1) both;
+    }
+
+    :global(html.md) .page-hero__photo :global(img) {
+      animation: ph-settle 2.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    :global(html.md) .page-hero__rule {
+      animation: ph-rule 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.9s both;
+    }
+
+    :global(html.md) .page-hero__copy .lead,
+    :global(html.md) .page-hero__copy .eyebrow,
+    :global(html.md) .page-hero__inner :global(nav) {
+      animation: ph-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    :global(html.md) .page-hero__copy .eyebrow { animation-delay: 0.15s; }
+    :global(html.md) .page-hero__copy .lead { animation-delay: 0.7s; }
+  }
+
+  @keyframes ph-wipe {
+    from { clip-path: inset(0 0 0 100%); }
+    to { clip-path: inset(0); }
+  }
+
+  @keyframes ph-settle {
+    from { transform: scale(1.18); }
+    to { transform: scale(1.04); }
+  }
+
+  @keyframes ph-rule {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  @keyframes ph-rise {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
   }
 </style>

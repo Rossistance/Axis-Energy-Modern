@@ -219,3 +219,63 @@ html.md [data-tilt]:hover::after {
     transform: none !important;
   }
 }
+
+/* ---------- Header tuck ---------- */
+html.md .site-header {
+  transition:
+    transform 500ms var(--m-ease),
+    box-shadow 400ms var(--m-ease),
+    background-color 400ms var(--m-ease);
+}
+
+html.md .site-header.is-tucked {
+  transform: translateY(-100%);
+}
+
+/* ---------- Tilt cards need a positioning context for the spotlight ---------- */
+html.md [data-tilt] {
+  position: relative;
+}
+
+html.md .project-card img,
+html.md .post-card img,
+html.md .team-card img {
+  transition: transform 1.2s var(--m-ease);
+}
+
+html.md .project-card:hover img,
+html.md .post-card:hover img,
+html.md .team-card:hover img {
+  transform: scale(1.06);
+}
+
+/* ---------- Eyebrows: the rule draws, then the words slide in ---------- */
+html.md:not(.md-reduce) [data-m] .eyebrow,
+html.md:not(.md-reduce) .section-heading .eyebrow {
+  transition:
+    clip-path 1.1s var(--m-ease),
+    transform 1.1s var(--m-ease);
+}
+
+html.md:not(.md-reduce) .section-heading:not(.m-in) .eyebrow {
+  clip-path: inset(0 100% 0 0);
+  transform: translateX(-12px);
+}
+
+/* Section headings: the lead follows the split heading. */
+html.md:not(.md-reduce) .section-heading:not(.m-in) .lead {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+html.md .section-heading .lead {
+  transition:
+    opacity 1s var(--m-ease) 450ms,
+    transform 1.1s var(--m-ease) 450ms;
+}
+
+/* The heading block itself no longer rises: its parts animate instead. */
+html.md:not(.md-reduce) .section-heading[data-m='rise']:not(.m-in) {
+  opacity: 1;
+  transform: none;
+}

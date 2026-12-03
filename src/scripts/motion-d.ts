@@ -135,7 +135,7 @@ const frame = () => {
   if (reduce) return;
   for (const p of parallax) {
     // 0 when the frame's top is at the top of the viewport.
-    const d = y - p.top;
+    const d = Math.max(0, y - p.top);
     if (d < -vh || d > p.h + vh) continue;
     p.el.style.transform = `translate3d(0, ${(d * p.f).toFixed(1)}px, 0)`;
   }
@@ -214,4 +214,31 @@ if (finePointer && !reduce) {
       btn.style.setProperty('--ty', '0px');
     });
   });
+}
+
+/* ---------- Cards get tilt and spotlight; project photos get a slow zoom ---------- */
+document
+  .querySelectorAll<HTMLElement>('.card--lift, a.card, .project-card, .team-card, .post-card, .offering-card')
+  .forEach((el) => {
+    if (el.closest('form')) return;
+    el.setAttribute('data-tilt', '');
+  });
+
+/* ---------- Header: hides while reading down, returns on the way up ---------- */
+const header = document.querySelector<HTMLElement>('[data-header]');
+if (header && !reduce) {
+  let lastY = window.scrollY;
+  window.addEventListener(
+    'scroll',
+    () => {
+      const y = window.scrollY;
+      const down = y > lastY + 4;
+      const up = y < lastY - 4;
+      const busy = header.contains(document.activeElement) || header.querySelector('[aria-expanded="true"]');
+      if (down && y > 480 && !busy) header.classList.add('is-tucked');
+      else if (up || y < 200) header.classList.remove('is-tucked');
+      if (Math.abs(y - lastY) > 4) lastY = y;
+    },
+    { passive: true },
+  );
 }
