@@ -482,3 +482,13 @@ html.md .site-header::after {
   85% { opacity: 1; }
   100% { opacity: 0; transform: translateX(100vw); }
 }
+
+/* The page-open streak travels past the right edge: keep it from widening the page. */
+html.md .site-header {
+  overflow-x: clip;
+}
+
+html.md,
+html.md body {
+  overflow-x: clip;
+}
