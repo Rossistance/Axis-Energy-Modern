@@ -273,3 +273,36 @@ if (finePointer && !reduce) {
 
 /* The home page's three "gaps we have closed" links tilt like cards. */
 document.querySelectorAll<HTMLElement>('.three-ps__projects a').forEach((a) => a.setAttribute('data-tilt', ''));
+
+/* ---------- Light in the white space follows the pointer and the scroll ---------- */
+if (!reduce) {
+  let tx = 75;
+  let ty = 25;
+  let cx = 75;
+  let cy = 25;
+  let raf = 0;
+  const step = () => {
+    cx += (tx - cx) * 0.06;
+    cy += (ty - cy) * 0.06;
+    root.style.setProperty('--ax', `${cx.toFixed(2)}%`);
+    root.style.setProperty('--ay', `${cy.toFixed(2)}%`);
+    raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.05 ? requestAnimationFrame(step) : 0;
+  };
+  if (finePointer) {
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        tx = (e.clientX / window.innerWidth) * 100;
+        ty = (e.clientY / window.innerHeight) * 100;
+        if (!raf) raf = requestAnimationFrame(step);
+      },
+      { passive: true },
+    );
+  }
+  const setScroll = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    root.style.setProperty('--sy', (max > 0 ? window.scrollY / max : 0).toFixed(3));
+  };
+  setScroll();
+  window.addEventListener('scroll', () => requestAnimationFrame(setScroll), { passive: true });
+}

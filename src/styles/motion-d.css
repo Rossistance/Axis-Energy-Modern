@@ -314,3 +314,36 @@ html.md main p a:not(.btn):hover,
 html.md .link-arrow:hover {
   background-size: 100% 1.5px;
 }
+
+/* ---------- Light that drifts through the white space (Ross 2026-12-03, note 5) ----------
+   A fixed layer of three soft brand-colour pools behind every light section. They ease
+   toward the pointer and shift colour as you move down the page. Dark bands and photos
+   cover it; light tinted bands let it through. */
+html.md body::before {
+  content: '';
+  position: fixed;
+  inset: -10vmax;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38vmax 30vmax at var(--ax, 75%) var(--ay, 25%), rgba(63, 207, 196, 0.16), transparent 70%),
+    radial-gradient(34vmax 28vmax at calc(100% - var(--ax, 75%)) calc(var(--ay, 25%) + 40%), rgba(95, 211, 154, 0.13), transparent 70%),
+    radial-gradient(40vmax 34vmax at calc(30% + var(--sy, 0) * 40%) calc(90% - var(--sy, 0) * 60%), rgba(15, 95, 173, 0.09), transparent 70%);
+  filter: hue-rotate(calc(var(--sy, 0) * -25deg));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.md body::before {
+    animation: aurora-drift 24s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes aurora-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to { transform: translate3d(2%, 2%, 0) scale(1.06); }
+}
+
+html.md .band-alt,
+html.md .band-light {
+  background: rgba(245, 248, 251, 0.72);
+}
