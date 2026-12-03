@@ -16,6 +16,9 @@ import { US_MAP, US_STATES } from '@data/us-map';
 import { company } from '@data/company';
 import { completedTowns, omTowns, showHeritageTowns } from '@data/map-sites';
 import { stateList } from '@lib/format';
+import { feature } from 'topojson-client';
+import { presimplify, simplify, quantile } from 'topojson-simplify';
+import statesTopo from 'us-atlas/states-10m.json';
 
 interface Props {
   eyebrow?: string;
@@ -66,12 +69,26 @@ const omPinCount = pins.filter((p) => p.om).length;
 const projectPinCount = pins.length - omPinCount;
 
 const fmt = (n: number) => n.toFixed(1);
+
+// Prototype D globe: state outlines in longitude/latitude, simplified and rounded, for the
+// fly-over that comes before the flat map. FIPS codes for the O&M states.
+const FIPS: Record<string, string> = { NC: '37', SC: '45', GA: '13', VA: '51', AL: '01', TN: '47' };
+const omFips = new Set(omStates.map((s) => FIPS[s]).filter(Boolean));
+const pre = presimplify(statesTopo as any);
+const simple = simplify(pre, quantile(pre, 0.08));
+const round = (c: any): any => (typeof c[0] === 'number' ? [+c[0].toFixed(2), +c[1].toFixed(2)] : c.map(round));
+const globeData = JSON.stringify({
+  hq: [company.address.geo.lng, company.address.geo.lat],
+  states: (feature(simple, (simple as any).objects.states) as any).features
+    .filter((f: any) => !['02', '15', '72', '78', '60', '66', '69'].includes(String(f.id)))
+    .map((f: any) => ({ om: omFips.has(String(f.id)), g: { type: f.geometry.type, coordinates: round(f.geometry.coordinates) } })),
+});
 // Callout for the headquarters pin, set in the Atlantic south-east of North Carolina.
 const label = { x: 850, y: 404 };
 ---
 
-<section class="section footprint" aria-labelledby="footprint-title">
-  <div class="container">
+<section class="section footprint" aria-labelledby="footprint-title" data-flyover>
+  <div class="container footprint__stage">
     <div class="footprint__head">
       <div>
         <p class="eyebrow">{eyebrow}</p>
@@ -81,7 +98,9 @@ const label = { x: 850, y: 404 };
     </div>
 
     <div class="footprint__body">
-      <figure class="footprint__figure" data-reveal>
+      <figure class="footprint__figure">
+        <canvas class="footprint__globe" aria-hidden="true"></canvas>
+        <script type="application/json" class="footprint__globe-data" set:html={globeData} />
         <svg
           class="footprint__map"
           viewBox={`0 0 ${US_MAP.width} ${US_MAP.height}`}
@@ -198,7 +217,7 @@ const label = { x: 850, y: 404 };
         </svg>
       </figure>
 
-      <ul class="footprint__legend" aria-label="Map key">
+      <ul class="footprint__legend" aria-label="Map key" data-m-stagger>
         <li>
           <svg class="footprint__key-hq" viewBox="-12 -36 24 40" aria-hidden="true">
             <path d="M0 0 C-2.6 -7.2 -11 -12.4 -11 -21.5 A11 11 0 1 1 11 -21.5 C11 -12.4 2.6 -7.2 0 0 Z"></path>
@@ -243,6 +262,161 @@ const label = { x: 850, y: 404 };
     </div>
   </div>
 </section>
+
+<script>
+  /* Prototype D: a globe fly-over that lands on the footprint map, focuses on the O&M states
+     around Holly Springs and pulls back out. Scroll-scrubbed with a short pin on desktop; on
+     phones and short screens it plays once by itself when the map comes into view. Reduced
+     motion or no JavaScript: the flat map as deployed. */
+  import { geoOrthographic, geoPath, geoGraticule10 } from 'd3-geo';
+
+  const section = document.querySelector<HTMLElement>('[data-flyover]');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (section && !reduce) {
+    const figure = section.querySelector<HTMLElement>('.footprint__figure')!;
+    const canvas = section.querySelector<HTMLCanvasElement>('.footprint__globe')!;
+    const data = JSON.parse(section.querySelector('.footprint__globe-data')!.textContent!);
+    const ctx = canvas.getContext('2d')!;
+    const proj = geoOrthographic().clipAngle(90);
+    const path = geoPath(proj, ctx);
+    const grat = geoGraticule10();
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+    let w = 0;
+    let h = 0;
+    let pinned = false;
+    let pinsDropped = false;
+
+    const size = () => {
+      const r = figure.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = r.width;
+      h = r.height;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pinned = window.innerWidth >= 1024 && window.innerHeight >= 720;
+      section.toggleAttribute('data-fly-on', pinned);
+    };
+
+    const render = (p: number) => {
+      const g = ease(seg(p, 0, 0.42));
+      const globeAlpha = 1 - seg(p, 0.32, 0.46);
+      const mapAlpha = seg(p, 0.36, 0.5);
+      const land = ease(seg(p, 0.36, 0.52));
+      const zin = ease(seg(p, 0.55, 0.68));
+      const zout = ease(seg(p, 0.8, 0.94));
+      const zoom = 1 + 1.6 * zin * (1 - zout);
+      figure.style.setProperty('--globe-a', globeAlpha.toFixed(3));
+      figure.style.setProperty('--map-a', mapAlpha.toFixed(3));
+      figure.style.setProperty('--map-s', (lerp(1.35, 1, land) * zoom).toFixed(4));
+      figure.classList.toggle('is-focus', zin > 0.6 && zout < 0.4);
+      if (!pinsDropped && p > 0.44) {
+        pinsDropped = true;
+        figure.classList.add('is-visible');
+      }
+      if (globeAlpha <= 0) {
+        ctx.clearRect(0, 0, w, h);
+        return;
+      }
+      const r0 = Math.min(w, h) * 0.42;
+      const r1 = w * 1.05;
+      proj
+        .translate([w / 2, h / 2])
+        .scale(lerp(r0, r1, g * g))
+        .rotate([-lerp(30, -96, g), -lerp(12, 38, g)]);
+      ctx.clearRect(0, 0, w, h);
+      const R = proj.scale();
+      const halo = ctx.createRadialGradient(w / 2, h / 2, R * 0.9, w / 2, h / 2, R * 1.12);
+      halo.addColorStop(0, 'rgba(63,207,196,0.35)');
+      halo.addColorStop(1, 'rgba(63,207,196,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, R * 1.12, 0, Math.PI * 2);
+      ctx.fill();
+      const sea = ctx.createRadialGradient(w / 2 - R * 0.35, h / 2 - R * 0.4, R * 0.1, w / 2, h / 2, R);
+      sea.addColorStop(0, '#0f5fad');
+      sea.addColorStop(1, '#002352');
+      ctx.fillStyle = sea;
+      ctx.beginPath();
+      path({ type: 'Sphere' } as any);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      path(grat);
+      ctx.stroke();
+      for (const st of data.states) {
+        ctx.beginPath();
+        path(st.g);
+        ctx.fillStyle = st.om ? 'rgba(95,211,154,0.92)' : 'rgba(158,237,230,0.42)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+      const hq = proj(data.hq);
+      if (hq) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(hq[0], hq[1], 4 + 3 * g, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(63,207,196,0.8)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(hq[0], hq[1], 9 + 6 * g, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    };
+
+    let last = -1;
+    const onScroll = () => {
+      if (!pinned) return;
+      const r = section.getBoundingClientRect();
+      const p = clamp(-r.top / Math.max(1, r.height - window.innerHeight));
+      if (Math.abs(p - last) > 0.0005) {
+        last = p;
+        render(p);
+      }
+    };
+
+    const play = () => {
+      const start = performance.now();
+      const dur = 5200;
+      const tick = (t: number) => {
+        const p = clamp((t - start) / dur);
+        render(p);
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+
+    size();
+    section.classList.add('is-flying');
+    render(0);
+    if (pinned) {
+      window.addEventListener('scroll', () => requestAnimationFrame(onScroll), { passive: true });
+      onScroll();
+    } else {
+      new IntersectionObserver(
+        ([e], io) => {
+          if (e.isIntersecting) {
+            play();
+            io.disconnect();
+          }
+        },
+        { threshold: 0.45 },
+      ).observe(figure);
+    }
+    window.addEventListener('resize', () => {
+      size();
+      last = -1;
+      onScroll();
+    });
+  }
+</script>
 
 <style>
   .footprint {
@@ -467,6 +641,65 @@ const label = { x: 850, y: 404 };
     100% {
       opacity: 0;
       transform: scale(2.6);
+    }
+  }
+
+  /* ---------- Prototype D fly-over ---------- */
+  .footprint__figure {
+    position: relative;
+  }
+
+  .footprint__globe {
+    display: none;
+  }
+
+  :global(html.md:not(.md-reduce)) .footprint.is-flying .footprint__globe {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    opacity: var(--globe-a, 1);
+    pointer-events: none;
+  }
+
+  :global(html.md:not(.md-reduce)) .footprint.is-flying .footprint__figure {
+    overflow: clip;
+  }
+
+  :global(html.md:not(.md-reduce)) .footprint.is-flying .footprint__map {
+    opacity: var(--map-a, 0);
+    transform: scale(var(--map-s, 1));
+    transform-origin: 85.5% 52%;
+    will-change: transform, opacity;
+  }
+
+  /* While focused on the O&M states, the rest of the country steps back. */
+  .footprint__states path,
+  .footprint__pins use {
+    transition: opacity 600ms ease;
+  }
+
+  .footprint__figure.is-focus .footprint__states .is-project,
+  .footprint__figure.is-focus .footprint__pins use:not(.is-om) {
+    opacity: 0.35;
+  }
+
+  @media (min-width: 1024px) {
+    :global(html.md:not(.md-reduce)) .footprint[data-fly-on] {
+      height: 280vh;
+      padding-block: 0;
+    }
+
+    :global(html.md:not(.md-reduce)) .footprint[data-fly-on] .footprint__stage {
+      position: sticky;
+      top: 76px;
+      min-height: calc(100vh - 76px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-block: 1.5rem;
     }
   }
 </style>
