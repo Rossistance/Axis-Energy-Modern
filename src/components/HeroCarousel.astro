@@ -240,15 +240,19 @@ const titleParts = (title: string) => {
       run();
     });
 
-    root.addEventListener('pointerenter', (event) => {
-      if (event.pointerType !== 'mouse') return;
-      hovering = true;
-      pause();
-    });
-    root.addEventListener('pointerleave', (event) => {
-      if (event.pointerType !== 'mouse') return;
-      hovering = false;
-      run();
+    // Prototype D (Ross 2026-12-03): the slideshow keeps playing over the photo and pauses
+    // only while the pointer is on a project link.
+    root.querySelectorAll<HTMLElement>('.carousel__title').forEach((link) => {
+      link.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        hovering = true;
+        pause();
+      });
+      link.addEventListener('pointerleave', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        hovering = false;
+        run();
+      });
     });
 
     // Swipe on touch screens.

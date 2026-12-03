@@ -306,3 +306,17 @@ if (!reduce) {
   setScroll();
   window.addEventListener('scroll', () => requestAnimationFrame(setScroll), { passive: true });
 }
+
+
+/* ---------- The desktop hero fills the screen under the header ---------- */
+const setHeaderOffset = () => {
+  const head = document.querySelector<HTMLElement>('[data-header]');
+  const ribbon = document.querySelector<HTMLElement>('.preview-ribbon');
+  const h = (head?.offsetHeight ?? 76) + (ribbon && !ribbon.hidden ? ribbon.offsetHeight : 0);
+  root.style.setProperty('--header-offset', `${h}px`);
+};
+setHeaderOffset();
+window.addEventListener('resize', setHeaderOffset);
+document.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('.preview-ribbon button')) requestAnimationFrame(setHeaderOffset);
+});

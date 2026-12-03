@@ -184,13 +184,19 @@ const { slides, chips = [], trust = [] } = Astro.props;
   /* Prototype D, desktop: the photos fill the whole hero behind the copy (photos may be
      cropped in the hero carousel, owner 2026-12-03); the copy sits on a navy scrim to the
      left, the caption, controls and highlights to the right. */
+  /* Prototype D, round 3 (Ross 2026-12-03): on desktop the whole hero fits the first
+     screen. The photos fill it; the copy and the diagram are set tighter in a column on the
+     navy fade; the highlights swing in at the top right and keep a gentle float; the
+     credentials, the project caption and the photo controls share one bar along the bottom. */
   @media (min-width: 1024px) {
     .hero {
+      --bar-h: 4.6rem;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      min-height: clamp(760px, calc(100svh - 114px), 980px);
-      padding-block: clamp(2.5rem, 5vw, 4rem) 1.5rem;
+      height: calc(100svh - var(--header-offset, 114px));
+      min-height: 540px;
+      max-height: 1000px;
+      padding-block: clamp(1rem, 2.4vh, 2rem) 0;
     }
 
     .hero__glow {
@@ -199,7 +205,11 @@ const { slides, chips = [], trust = [] } = Astro.props;
 
     .hero__grid {
       position: static;
-      grid-template-columns: minmax(0, 560px) 1fr;
+      flex: 1;
+      min-height: 0;
+      grid-template-columns: minmax(0, 600px) 1fr;
+      align-items: center;
+      padding-bottom: calc(var(--bar-h) + 0.25rem);
     }
 
     .hero__copy {
@@ -226,8 +236,6 @@ const { slides, chips = [], trust = [] } = Astro.props;
       box-shadow: none;
     }
 
-    /* Ross 2026-12-03: one fixed navy fade over every photo (it no longer wipes in with
-       each slide), more opaque behind the copy and clearing sooner so more photo shows. */
     .hero__media :global(.carousel__viewport::after) {
       z-index: 3;
       border-radius: 0;
@@ -235,13 +243,13 @@ const { slides, chips = [], trust = [] } = Astro.props;
       background:
         linear-gradient(
           90deg,
-          rgba(0, 35, 82, 0.98) 0%,
-          rgba(0, 35, 82, 0.96) 30%,
-          rgba(0, 35, 82, 0.78) 38%,
-          rgba(0, 35, 82, 0.25) 47%,
-          rgba(0, 35, 82, 0) 56%
+          rgba(0, 35, 82, 0.97) 0%,
+          rgba(0, 35, 82, 0.94) 32%,
+          rgba(0, 35, 82, 0.74) 40%,
+          rgba(0, 35, 82, 0.22) 49%,
+          rgba(0, 35, 82, 0) 58%
         ),
-        linear-gradient(0deg, rgba(0, 24, 54, 0.55), transparent 22%);
+        linear-gradient(0deg, rgba(0, 24, 54, 0.85) 0, rgba(0, 24, 54, 0.5) 4.6rem, transparent 11rem);
     }
 
     .hero__media :global(.carousel__picture) {
@@ -252,87 +260,126 @@ const { slides, chips = [], trust = [] } = Astro.props;
       object-fit: cover;
     }
 
-    /* The caption sits directly above the controls, both at the right edge, anchored a
-       little above the fold so they are seen on first view. */
-    .hero {
-      --ctl-top: clamp(14rem, calc(100svh - 114px - 6rem), calc(100% - 5rem));
-    }
-
+    /* Bottom bar: caption and controls on the right, in line with the credentials. */
     .hero__media :global(.carousel__caption) {
       z-index: 4;
-      inset: auto clamp(1.5rem, 4vw, 4rem) calc(100% - var(--ctl-top) + 0.6rem) auto;
-      max-width: 420px;
-      padding: 1rem 1.25rem;
-      border-left: 3px solid var(--brand-green-bright);
-      background: rgba(0, 24, 54, 0.82);
+      inset: auto clamp(1.5rem, 4vw, 4rem) 4.1rem auto;
+      max-width: min(420px, 36vw);
+      padding: 0.5rem 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      background: rgba(0, 24, 54, 0.4);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
       text-align: left;
     }
 
     .hero__media :global(.carousel__title) {
-      font-size: 1.2rem;
+      font-size: 0.98rem;
+    }
+
+    .hero__media :global(.carousel__meta) {
+      font-size: 0.78rem;
     }
 
     .hero__media :global(.carousel__controls) {
       position: absolute;
       right: clamp(1.5rem, 4vw, 4rem);
-      top: var(--ctl-top);
+      bottom: 0.85rem;
       z-index: 4;
       margin: 0;
-      padding: 0.35rem 0.4rem 0.35rem 0.75rem;
+      padding: 0.3rem 0.35rem 0.3rem 0.7rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: var(--r-pill);
-      background: rgba(0, 24, 54, 0.7);
+      background: rgba(0, 24, 54, 0.4);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
 
     .hero__media :global(.carousel__btn) {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
     }
 
-    /* Highlights: a column on the right, above the caption. */
+    .hero > .container:last-child {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .hero__trust {
+      display: grid;
+      grid-template-columns: repeat(2, max-content);
+      gap: 0.3rem 1.5rem;
+      max-width: min(760px, 62%);
+      margin: 0;
+      padding: 0.75rem 0 0.95rem;
+      border-top: 0;
+      font-size: 0.8rem;
+      pointer-events: auto;
+    }
+
+    /* Highlights: frosted pills that swing in from off screen, settle in a row at the top
+       right and keep a slow float while their colour drifts. */
     .hero__chips {
       position: absolute;
-      inset: clamp(2rem, 5vw, 3.5rem) clamp(1.5rem, 4vw, 4rem) auto auto;
+      inset: clamp(0.9rem, 2.4vh, 1.75rem) clamp(1.5rem, 4vw, 4rem) auto auto;
       z-index: 4;
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-end;
-      gap: 0.5rem;
-      max-width: 50%;
+      gap: 0.55rem;
+      max-width: 52%;
       margin: 0;
     }
 
     .hero__chip {
-      border-color: transparent;
-      background: rgba(255, 255, 255, 0.94);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      background: linear-gradient(
+        115deg,
+        rgba(255, 255, 255, 0.92),
+        rgba(223, 247, 243, 0.88),
+        rgba(214, 231, 248, 0.9),
+        rgba(255, 255, 255, 0.92)
+      );
+      background-size: 300% 100%;
       color: var(--brand-navy);
-      box-shadow: var(--shadow-2);
+      -webkit-backdrop-filter: blur(14px) saturate(170%);
+      backdrop-filter: blur(14px) saturate(170%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 10px 24px -14px rgba(0, 24, 54, 0.6);
     }
 
     .hero__chip:hover {
-      background: #fff;
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-3);
+      box-shadow:
+        inset 0 1px 0 #fff,
+        0 14px 30px -12px rgba(0, 24, 54, 0.7);
     }
 
     .hero__chip :global(.hero__chip-icon) {
       color: var(--brand-green);
     }
 
-    .hero__trust {
-      position: relative;
-      z-index: 3;
-      max-width: 560px;
-    }
-
-    .hero > .container:last-child {
-      position: relative;
-      z-index: 3;
-    }
-
-    /* Chips arrive one after another once the page has loaded. */
     :global(html.md:not(.md-reduce)) .hero__chip-item {
-      animation: chip-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
-      animation-delay: calc(1.4s + var(--ci, 0) * 160ms);
+      animation:
+        chip-swing 1.3s cubic-bezier(0.22, 1.2, 0.36, 1) both,
+        chip-float 5s ease-in-out infinite;
+      animation-delay:
+        calc(1.2s + var(--ci, 0) * 0.22s),
+        calc(2.6s + var(--ci, 0) * 0.7s);
+    }
+
+    :global(html.md:not(.md-reduce)) .hero__chip {
+      animation: chip-sheen 9s ease-in-out infinite;
+      animation-delay: calc(var(--ci, 0) * -3s);
     }
 
     .hero__chip-item--2 {
@@ -342,17 +389,182 @@ const { slides, chips = [], trust = [] } = Astro.props;
     .hero__chip-item--3 {
       --ci: 2;
     }
+
+    /* The column is set tighter so the copy and the diagram fit the first screen. */
+    .hero__copy :global(.partnership__title) {
+      font-size: clamp(2.2rem, 1.2rem + 2.2vw, 3.1rem);
+    }
+
+    .hero__copy :global(.partnership__tagline) {
+      max-width: 30ch;
+      text-wrap: balance;
+      margin-top: 0.55rem;
+      font-size: clamp(1.1rem, 0.9rem + 0.55vw, 1.35rem);
+    }
+
+    .hero__copy :global(.partnership__statement) {
+      max-width: 40ch;
+      margin-top: 0.3rem;
+      font-size: 1.02rem;
+    }
+
+    .hero__copy :global(.partnership__pain) {
+      max-width: 36rem;
+      margin-top: 0.6rem;
+      font-size: 0.93rem;
+      line-height: 1.5;
+    }
+
+    .hero__copy :global(.partnership__services) {
+      margin-top: 0.85rem;
+    }
+
+    .hero__copy :global(.partnership__services li) {
+      padding-block: 0.3rem;
+    }
+
+    .hero__copy :global(.partnership__built) {
+      margin-top: 0.8rem;
+      padding-block: 0.4rem;
+      font-size: 1.05rem;
+    }
+
+    .hero__copy :global(.partnership__for) {
+      margin-top: 0.45rem;
+    }
+
+    .hero__copy :global(.partnership) {
+      --card-h: 3.1rem;
+      --fan: 2.2rem;
+    }
+
+    .hero__copy :global(.partnership__cta) {
+      margin-top: 0.9rem;
+    }
+
+    .hero__copy :global(.partnership__cta .btn) {
+      min-height: 44px;
+      padding-block: 0.55rem;
+    }
   }
 
-  @keyframes chip-in {
+  /* Shorter screens: tighter still. */
+  @media (min-width: 1024px) and (max-height: 860px) {
+    .hero__copy :global(.partnership__title) {
+      font-size: clamp(2rem, 1rem + 2vw, 2.6rem);
+    }
+
+    .hero__copy :global(.partnership__pain) {
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .hero__copy :global(.partnership) {
+      --card-h: 2.8rem;
+      --fan: 1.9rem;
+    }
+
+    .hero__copy :global(.partnership__built) {
+      margin-top: 0.55rem;
+      font-size: 0.95rem;
+    }
+
+    .hero__copy :global(.partnership__services) {
+      margin-top: 0.6rem;
+    }
+
+    .hero__copy :global(.partnership__cta) {
+      margin-top: 0.6rem;
+    }
+  }
+
+  @media (min-width: 1024px) and (max-height: 740px) {
+    .hero__copy :global(.partnership__pain) {
+      font-size: 0.84rem;
+    }
+
+    .hero__copy :global(.partnership__tagline) {
+      font-size: 1.05rem;
+    }
+
+    .hero__copy :global(.partnership__statement) {
+      font-size: 0.95rem;
+    }
+
+    .hero__trust {
+      font-size: 0.75rem;
+    }
+  }
+
+  /* Narrow desktops: the credentials stack in one column beside the controls. */
+  @media (min-width: 1024px) and (max-width: 1199px) {
+    .hero__trust {
+      grid-template-columns: max-content;
+      gap: 0.15rem;
+      font-size: 0.75rem;
+      max-width: 52%;
+    }
+
+    .hero__grid {
+      padding-bottom: 6.25rem;
+    }
+  }
+
+  /* Short desktop screens: the column widens so words and graph sit side by side. */
+  @media (min-width: 1200px) and (max-height: 780px) {
+    .hero__grid {
+      grid-template-columns: minmax(0, 820px) 1fr;
+    }
+
+    .hero__media :global(.carousel__viewport::after) {
+      background:
+        linear-gradient(
+          90deg,
+          rgba(0, 35, 82, 0.97) 0%,
+          rgba(0, 35, 82, 0.94) 44%,
+          rgba(0, 35, 82, 0.7) 54%,
+          rgba(0, 35, 82, 0.15) 64%,
+          rgba(0, 35, 82, 0) 72%
+        ),
+        linear-gradient(0deg, rgba(0, 24, 54, 0.85) 0, rgba(0, 24, 54, 0.5) 4.6rem, transparent 11rem);
+    }
+
+    .hero__chips {
+      max-width: 34%;
+    }
+  }
+
+  @keyframes chip-swing {
     from {
       opacity: 0;
-      transform: translateY(-16px);
+      transform: translateX(120%) rotate(14deg);
     }
 
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+
+  @keyframes chip-float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+
+    50% {
+      translate: 0 -4px;
+    }
+  }
+
+  @keyframes chip-sheen {
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+
+    50% {
+      background-position: 100% 50%;
     }
   }
 </style>
