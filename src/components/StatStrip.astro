@@ -87,41 +87,4 @@ const visible = stats.filter((s) => s.confirmed);
   }
 </style>
 
-<script>
-  const els = document.querySelectorAll<HTMLElement>('[data-count]');
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (els.length && 'IntersectionObserver' in window && !reduce) {
-    const fmt = (n: number, decimals: number) =>
-      n.toLocaleString('en-US', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      });
-    const run = (el: HTMLElement) => {
-      const target = Number(el.dataset.count);
-      if (!Number.isFinite(target)) return;
-      const suffix = el.dataset.suffix ?? '';
-      const decimals = String(el.dataset.count).includes('.') ? 1 : 0;
-      const start = performance.now();
-      const dur = 1100;
-      const tick = (t: number) => {
-        const p = Math.min(1, (t - start) / dur);
-        const eased = 1 - Math.pow(1 - p, 3);
-        el.textContent = fmt(target * eased, decimals) + suffix;
-        if (p < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    };
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            run(e.target as HTMLElement);
-            io.unobserve(e.target);
-          }
-        });
-      },
-      { threshold: 0.4 },
-    );
-    els.forEach((el) => io.observe(el));
-  }
-</script>
+<!-- Prototype D: the odometer in src/scripts/motion-d.ts replaces the count-up. -->

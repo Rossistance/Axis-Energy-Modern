@@ -47,7 +47,7 @@ const gridPaths = [21.5, 78.5].map(
 const vars = `--fan: ${FAN}rem; --fan-narrow: ${FAN_NARROW}rem; --card-h: ${CARD}rem; --row-gap: ${ROW_GAP}rem; --tip: ${TIP}rem`;
 ---
 
-<div class="partnership" style={vars}>
+<div class="partnership" style={vars} data-m-once>
   <!-- The Power of Partnership leads; the brand line and statement follow (Ross, 2026-11-21). -->
   <div class="partnership__lead">
     <h1 id="hero-title" class="partnership__title">
@@ -64,7 +64,7 @@ const vars = `--fan: ${FAN}rem; --fan-narrow: ${FAN_NARROW}rem; --card-h: ${CARD
 
   <ul class="partnership__services" aria-label="What we do">
     {services.map((label) => (
-      <li>{label}</li>
+      <li style={`--si: ${services.indexOf(label)}`}>{label}</li>
     ))}
   </ul>
 
@@ -122,8 +122,8 @@ const vars = `--fan: ${FAN}rem; --fan-narrow: ${FAN_NARROW}rem; --card-h: ${CARD
     </svg>
 
     <ul class="partnership__markets" aria-label="Markets we serve">
-      {markets.map((m) => (
-        <li>
+      {markets.map((m, mi) => (
+        <li style={`--mi: ${mi}`}>
           <a href={href(m.href)}>
             {m.parts.map((part, i) => (
               <>
@@ -426,35 +426,99 @@ const vars = `--fan: ${FAN}rem; --fan-narrow: ${FAN_NARROW}rem; --card-h: ${CARD
     }
   }
 
-  /* The branches grow down from the node when the page opens. */
-  @media (prefers-reduced-motion: no-preference) {
-    :global(html.js) .partnership__fan {
-      animation: fan-grow 0.8s var(--ease-out) 0.15s both;
-    }
-
-    :global(html.js) .partnership__markets li::before,
-    :global(html.js) .partnership__markets li::after {
-      animation: fan-tip 0.35s ease 0.75s both;
-    }
+  /* Prototype D: the diagram assembles in order, slowly enough to follow, when it comes
+     into view (on load at desktop, where it is on the first screen; on scroll on phones).
+     Text is readable within 0.9 s; the services, the bar, the branches and the markets
+     follow over about 3 s, each card energizing as its branch reaches it. */
+  :global(html.md:not(.md-reduce)) .partnership:not(.m-in) :is(.partnership__tagline, .partnership__statement, .partnership__pain, .partnership__cta) {
+    opacity: 0;
+    transform: translateY(28px);
   }
 
-  @keyframes fan-grow {
-    from {
-      clip-path: inset(0 0 100% 0);
-    }
-
-    to {
-      clip-path: inset(0);
-    }
+  :global(html.md) .partnership :is(.partnership__tagline, .partnership__statement, .partnership__pain, .partnership__cta) {
+    transition:
+      opacity 1s var(--m-ease),
+      transform 1.1s var(--m-ease);
   }
 
-  @keyframes fan-tip {
-    from {
-      opacity: 0;
-    }
+  :global(html.md) .partnership .partnership__tagline { transition-delay: 450ms; }
+  :global(html.md) .partnership .partnership__statement { transition-delay: 600ms; }
+  :global(html.md) .partnership .partnership__pain { transition-delay: 750ms; }
+  :global(html.md) .partnership .partnership__cta { transition-delay: 900ms; }
 
-    to {
-      opacity: 1;
-    }
+  :global(html.md:not(.md-reduce)) .partnership:not(.m-in) .partnership__services li {
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(10px);
+  }
+
+  :global(html.md) .partnership__services li {
+    transition:
+      clip-path 900ms var(--m-snap),
+      transform 900ms var(--m-snap);
+    transition-delay: calc(1100ms + var(--si, 0) * 140ms);
+  }
+
+  :global(html.md:not(.md-reduce)) .partnership:not(.m-in) .partnership__built {
+    clip-path: inset(0 50% 0 50%);
+  }
+
+  :global(html.md) .partnership__built {
+    transition: clip-path 1.1s var(--m-ease) 1750ms;
+  }
+
+  :global(html.md:not(.md-reduce)) .partnership:not(.m-in) .partnership__for {
+    opacity: 0;
+  }
+
+  :global(html.md) .partnership__for {
+    transition: opacity 600ms ease 2300ms;
+  }
+
+  :global(html.md:not(.md-reduce)) .partnership:not(.m-in) .partnership__branch::before {
+    transform: translate(-50%, -50%) scale(0);
+  }
+
+  :global(html.md) .partnership__branch::before {
+    transition: transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1) 2450ms;
+  }
+
+  :global(html.md:not(.md-reduce)) .partnership.m-in .partnership__branch::before {
+    animation: node-pulse 1.6s ease-out 2.6s 2;
+  }
+
+  :global(html.md) .partnership__fan {
+    transition: clip-path 1.3s var(--m-ease) 2.6s;
+  }
+
+  :global(html.md:not(.md-reduce)) .partnership:not(.m-in) .partnership__fan {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  :global(html.md:not(.md-reduce)) .partnership:not(.m-in) .partnership__markets li {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+
+  :global(html.md) .partnership__markets li {
+    transition:
+      opacity 700ms var(--m-ease),
+      transform 900ms cubic-bezier(0.34, 1.4, 0.64, 1);
+    transition-delay: calc(3.3s + var(--mi, 0) * 180ms);
+  }
+
+  :global(html.md:not(.md-reduce)) .partnership.m-in .partnership__markets a {
+    animation: energize 1.6s ease-out both;
+    animation-delay: calc(3.4s + var(--mi, 0) * 180ms);
+  }
+
+  @keyframes node-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(63, 207, 196, 0.7); }
+    100% { box-shadow: 0 0 0 18px rgba(63, 207, 196, 0); }
+  }
+
+  @keyframes energize {
+    0% { border-color: rgba(255, 255, 255, 0.2); box-shadow: none; }
+    30% { border-color: var(--aqua-400); box-shadow: 0 0 0 1px rgba(63, 207, 196, 0.6), 0 0 28px -2px rgba(63, 207, 196, 0.7); }
+    100% { border-color: rgba(255, 255, 255, 0.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 18px -12px rgba(0, 0, 0, 0.55); }
   }
 </style>

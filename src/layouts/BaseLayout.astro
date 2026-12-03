@@ -7,6 +7,7 @@ import '@styles/tokens.css';
 import '@styles/base.css';
 import '@styles/motion.css';
 import '@styles/forms.css';
+import '@styles/motion-d.css';
 import Seo from '@components/Seo.astro';
 import SkipLink from '@components/SkipLink.astro';
 import PreviewRibbon from '@components/PreviewRibbon.astro';
@@ -49,7 +50,8 @@ const {
     <link rel="preload" as="font" type="font/woff2" href={jakartaWoff2} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={interWoff2} crossorigin />
     <script is:inline>
-      document.documentElement.classList.add('js');
+      document.documentElement.classList.add('js', 'md');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('md-reduce');
     </script>
   </head>
   <body class={bodyClass}>
@@ -62,24 +64,7 @@ const {
     {cta && <CTABand compact={cta === 'compact'} />}
     <Footer />
     <script>
-      const targets = document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-group]');
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!('IntersectionObserver' in window) || reduce) {
-        targets.forEach((el) => el.classList.add('is-visible'));
-      } else {
-        const io = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                entry.target.classList.add('is-visible');
-                io.unobserve(entry.target);
-              }
-            });
-          },
-          { threshold: 0.12, rootMargin: '0px 0px -8% 0px' },
-        );
-        targets.forEach((el) => io.observe(el));
-      }
+      import '../scripts/motion-d';
     </script>
   </body>
 </html>

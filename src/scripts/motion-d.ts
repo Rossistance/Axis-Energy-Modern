@@ -1,0 +1,217 @@
+/**
+ * Prototype D motion system (sprint 2026-12-03). One script for every page.
+ *
+ * Reveals start later and run slower than the old fade so they are seen: an element starts
+ * when its top passes 78 % of the viewport, and runs 0.9 to 1.4 s.
+ *
+ *   data-m="rise|wipe|wipe-x|scale|draw"  one-shot entrance (default for [data-reveal])
+ *   data-m-stagger                         children enter one after another ([data-reveal-group])
+ *   h1/h2 in .section-heading and .page-hero, [data-m-split]   words rise from a mask
+ *   [data-count]                           odometer: digits roll to the final text
+ *   [data-parallax="0.2"]                  translateY with scroll inside its frame
+ *   [data-scrub]                           sets --p 0..1 as it crosses the viewport
+ *   [data-focus-list]                      the child nearest the reading line gets .is-focus
+ *   [data-tilt]                            pointer tilt and a spotlight (--mx, --my)
+ *   .btn                                   magnetic pull toward the pointer
+ *
+ * Reduced motion: everything is shown at once and no loop runs. No JS: nothing is hidden,
+ * because every hidden state is scoped under html.md.
+ */
+
+const root = document.documentElement;
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+root.classList.add('md');
+if (reduce) root.classList.add('md-reduce');
+
+/* ---------- Map the site's existing reveal markers onto the new language ---------- */
+document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
+  if (!el.dataset.m) el.dataset.m = 'rise';
+});
+document.querySelectorAll<HTMLElement>('[data-reveal-group]').forEach((el) => {
+  el.setAttribute('data-m-stagger', '');
+});
+
+/* ---------- Split headings into words that rise from a mask ---------- */
+const splitTargets = document.querySelectorAll<HTMLElement>(
+  '[data-m-split], #hero-title, .section-heading h2, .page-hero__copy h1, .three-ps h2, .footprint__head h2, .cta-band h2',
+);
+splitTargets.forEach((el) => {
+  if (el.dataset.split === 'done' || el.children.length) return;
+  const words = (el.textContent ?? '').trim().split(/\s+/);
+  el.setAttribute('aria-label', words.join(' '));
+  el.innerHTML = words
+    .map(
+      (w, i) =>
+        `<span class="w" aria-hidden="true"><span style="--wi:${i}">${w.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></span>`,
+    )
+    .join(' ');
+  el.dataset.split = 'done';
+  el.dataset.m = el.dataset.m ?? 'split';
+});
+
+/* ---------- Stagger indices ---------- */
+document.querySelectorAll<HTMLElement>('[data-m-stagger]').forEach((group) => {
+  Array.from(group.children).forEach((child, i) => {
+    (child as HTMLElement).style.setProperty('--i', String(i));
+  });
+});
+
+/* ---------- Odometer ---------- */
+function odometer(el: HTMLElement) {
+  if (el.dataset.odo === 'done') return;
+  const text = (el.textContent ?? '').trim();
+  el.setAttribute('aria-label', text);
+  el.innerHTML = Array.from(text)
+    .map((ch, i) => {
+      if (!/\d/.test(ch)) return `<span class="odo-ch" aria-hidden="true">${ch}</span>`;
+      const d = Number(ch);
+      // A column 0-9 plus a full extra turn so each digit visibly rolls.
+      const col = Array.from({ length: 20 }, (_, k) => `<span>${k % 10}</span>`).join('');
+      return `<span class="odo" aria-hidden="true" style="--d:${d + 10};--oi:${i}"><span class="odo-col">${col}</span></span>`;
+    })
+    .join('');
+  el.dataset.odo = 'done';
+}
+const odoEls = document.querySelectorAll<HTMLElement>('[data-count], [data-odometer]');
+if (!reduce) odoEls.forEach(odometer);
+
+/* ---------- One-shot entrances ---------- */
+const entrances = document.querySelectorAll<HTMLElement>(
+  '[data-m], [data-m-stagger], [data-count], [data-odometer], [data-m-once]',
+);
+const show = (el: Element) => el.classList.add('m-in');
+// Two frames later, so the hidden state has painted and the entrance is seen.
+const showSoon = (el: Element) =>
+  requestAnimationFrame(() => requestAnimationFrame(() => show(el)));
+if (reduce || !('IntersectionObserver' in window)) {
+  entrances.forEach(show);
+} else {
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          showSoon(e.target);
+          io.unobserve(e.target);
+        }
+      });
+    },
+    { rootMargin: '0px 0px -22% 0px', threshold: 0 },
+  );
+  entrances.forEach((el) => io.observe(el));
+}
+
+/* ---------- Scroll loop: parallax, scrub, reading focus, header ---------- */
+type Tracked = { el: HTMLElement; top: number; h: number };
+const parallax: (Tracked & { f: number })[] = [];
+const scrub: Tracked[] = [];
+const focusLists: { el: HTMLElement; items: HTMLElement[] }[] = [];
+
+document.querySelectorAll<HTMLElement>('[data-parallax]').forEach((el) => {
+  parallax.push({ el, top: 0, h: 0, f: Number(el.dataset.parallax) || 0.15 });
+});
+document.querySelectorAll<HTMLElement>('[data-scrub]').forEach((el) => {
+  scrub.push({ el, top: 0, h: 0 });
+});
+document.querySelectorAll<HTMLElement>('[data-focus-list]').forEach((el) => {
+  focusLists.push({ el, items: Array.from(el.children) as HTMLElement[] });
+});
+
+const measure = () => {
+  const y = window.scrollY;
+  for (const t of [...parallax, ...scrub]) {
+    const r = (t.el.parentElement ?? t.el).getBoundingClientRect();
+    t.top = r.top + y;
+    t.h = r.height;
+  }
+};
+
+let ticking = false;
+const frame = () => {
+  ticking = false;
+  const y = window.scrollY;
+  const vh = window.innerHeight;
+  root.classList.toggle('is-scrolled', y > 40);
+  if (reduce) return;
+  for (const p of parallax) {
+    // 0 when the frame's top is at the top of the viewport.
+    const d = y - p.top;
+    if (d < -vh || d > p.h + vh) continue;
+    p.el.style.transform = `translate3d(0, ${(d * p.f).toFixed(1)}px, 0)`;
+  }
+  for (const s of scrub) {
+    const start = s.top - vh * 0.85;
+    const end = s.top + s.h - vh * 0.45;
+    const p = Math.min(1, Math.max(0, (y - start) / Math.max(1, end - start)));
+    s.el.style.setProperty('--p', p.toFixed(4));
+  }
+  if (window.innerWidth >= 1024) {
+    const line = vh * 0.45;
+    for (const list of focusLists) {
+      const r = list.el.getBoundingClientRect();
+      const inView = r.top < vh * 0.7 && r.bottom > vh * 0.25;
+      list.el.classList.toggle('is-reading', inView);
+      let best: HTMLElement | null = null;
+      let bestD = Infinity;
+      for (const item of list.items) {
+        const ir = item.getBoundingClientRect();
+        const dd = Math.abs(ir.top + ir.height / 2 - line);
+        if (dd < bestD) {
+          bestD = dd;
+          best = item;
+        }
+      }
+      list.items.forEach((item) => item.classList.toggle('is-focus', inView && item === best));
+    }
+  }
+};
+const onScroll = () => {
+  if (!ticking) {
+    ticking = true;
+    requestAnimationFrame(frame);
+  }
+};
+measure();
+frame();
+window.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', () => {
+  measure();
+  onScroll();
+});
+window.addEventListener('load', () => {
+  measure();
+  onScroll();
+});
+
+/* ---------- Pointer: tilt, spotlight, magnetic buttons ---------- */
+if (finePointer && !reduce) {
+  document.querySelectorAll<HTMLElement>('[data-tilt]').forEach((el) => {
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width;
+      const y = (e.clientY - r.top) / r.height;
+      el.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+      el.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+      el.style.setProperty('--rx', `${((0.5 - y) * 6).toFixed(2)}deg`);
+      el.style.setProperty('--ry', `${((x - 0.5) * 8).toFixed(2)}deg`);
+    });
+    el.addEventListener('pointerleave', () => {
+      el.style.setProperty('--rx', '0deg');
+      el.style.setProperty('--ry', '0deg');
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('.btn').forEach((btn) => {
+    btn.addEventListener('pointermove', (e) => {
+      const r = btn.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      btn.style.setProperty('--tx', `${(dx * 0.18).toFixed(1)}px`);
+      btn.style.setProperty('--ty', `${(dy * 0.3).toFixed(1)}px`);
+    });
+    btn.addEventListener('pointerleave', () => {
+      btn.style.setProperty('--tx', '0px');
+      btn.style.setProperty('--ty', '0px');
+    });
+  });
+}
