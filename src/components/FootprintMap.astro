@@ -16,7 +16,7 @@ import { US_MAP, US_STATES } from '@data/us-map';
 import { company } from '@data/company';
 import { completedTowns, omTowns, showHeritageTowns } from '@data/map-sites';
 import { stateList } from '@lib/format';
-import { feature } from 'topojson-client';
+import { feature, merge } from 'topojson-client';
 import { presimplify, simplify, quantile } from 'topojson-simplify';
 import statesTopo from 'us-atlas/states-10m.json';
 import { getPublishedProjects, headlineFigure, TYPE_LABELS } from '@lib/projects';
@@ -124,7 +124,15 @@ for (const proj of published) {
 const hqLonLat: [number, number] = [company.address.geo.lng, company.address.geo.lat];
 const globePinsFiltered = globePins.filter((g) => Math.hypot(g.lon - hqLonLat[0], g.lat - hqLonLat[1]) > 0.08);
 
+// Outlines for the light beams: the lower 48 as one shape, and the O&M states as one shape.
+const stateGeoms = (simple as any).objects.states.geometries as any[];
+const lower48 = stateGeoms.filter((g) => !['02', '15', '72', '78', '60', '66', '69'].includes(String(g.id)));
+const nationOutline = round((merge(simple as any, lower48) as any).coordinates);
+const omOutline = round((merge(simple as any, lower48.filter((g) => omFips.has(String(g.id)))) as any).coordinates);
+
 const globeData = JSON.stringify({
+  nation: { type: 'MultiPolygon', coordinates: nationOutline },
+  omArea: { type: 'MultiPolygon', coordinates: omOutline },
   pins: globePinsFiltered,
   hq: [company.address.geo.lng, company.address.geo.lat],
   states: (feature(simple, (simple as any).objects.states) as any).features
@@ -423,11 +431,12 @@ const label = { x: 850, y: 404 };
     let focusPin: number | null = null;
     const cam = { lon: US[0], lat: US[1], z: 1 };
     let camRaf = 0;
+    let beamRaf = 0;
 
     const view = () => {
       const kUS = Math.min(w * 1.18, h * 1.95);
-      const g = ease(seg(p, 0, 0.45));
-      const f = ease(seg(p, 0.55, 0.7)) * (1 - ease(seg(p, 0.82, 0.95)));
+      const g = ease(seg(p, 0, 0.22));
+      const f = ease(seg(p, 0.5, 0.58)) * (1 - ease(seg(p, 0.84, 0.93)));
       let lon = lerp(lerp(START[0], US[0], g), OM[0], f);
       let lat = lerp(lerp(START[1], US[1], g), OM[1], f);
       const k0 = Math.min(w, h) * 0.44;
@@ -452,7 +461,7 @@ const label = { x: 850, y: 404 };
       }
       // The copy beside the map lights up in step: the portfolio as the globe lands on the
       // lower 48, then O&M while it focuses on the Southeast.
-      const phase = f > 0.35 ? 'om' : g > 0.55 && p < 0.55 ? 'portfolio' : '';
+      const phase = f > 0.35 ? 'om' : g > 0.7 && p < 0.5 ? 'portfolio' : '';
       if (section.dataset.phase !== phase) section.dataset.phase = phase;
       return { lon, lat, k, g, f };
     };
@@ -468,7 +477,7 @@ const label = { x: 850, y: 404 };
       proj.translate([w / 2, h / 2]).scale(v.k).rotate([-v.lon, -v.lat]);
       section.classList.toggle('is-landed', landed);
       figure.classList.toggle('is-focus', v.f > 0.5);
-      pinLayer.classList.toggle('is-in', p > 0.28);
+      pinLayer.classList.toggle('is-in', p > 0.14);
 
       ctx.clearRect(0, 0, w, h);
       const R = v.k;
@@ -502,6 +511,36 @@ const label = { x: 850, y: 404 };
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 0.8;
         ctx.stroke();
+      }
+
+      // Light beams: one runs round the lower 48 while the portfolio rows are lit, another
+      // round the O&M states while the O&M rows are lit.
+      const phaseNow = section.dataset.phase;
+      if (phaseNow) {
+        const shape = phaseNow === 'om' ? data.omArea : data.nation;
+        const t = performance.now();
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        path(shape);
+        ctx.strokeStyle = phaseNow === 'om' ? 'rgba(95,211,154,0.55)' : 'rgba(158,237,230,0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.shadowColor = phaseNow === 'om' ? 'rgba(95,211,154,0.95)' : 'rgba(63,207,196,0.95)';
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([90, 520]);
+        ctx.lineDashOffset = -t * 0.22;
+        ctx.beginPath();
+        path(shape);
+        ctx.stroke();
+        ctx.lineDashOffset = -t * 0.22 - 305;
+        ctx.beginPath();
+        path(shape);
+        ctx.stroke();
+        ctx.restore();
+        if (!beamRaf) beamRaf = requestAnimationFrame(() => { beamRaf = 0; render(); });
       }
 
       const center: [number, number] = [v.lon, v.lat];
@@ -1239,6 +1278,76 @@ const label = { x: 850, y: 404 };
     background: var(--brand-green);
   }
 
+  /* A beam of light runs round each highlighted row while its phase lasts. */
+  @property --beam {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  .footprint__legend li::after {
+    content: '';
+    position: absolute;
+    inset: -3px -6px;
+    border-radius: 14px;
+    padding: 2px;
+    background: conic-gradient(
+      from var(--beam),
+      transparent 0 62%,
+      rgba(63, 207, 196, 0.2) 70%,
+      var(--aqua-400) 82%,
+      #ffffff 86%,
+      var(--brand-blue-bright) 92%,
+      transparent 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 500ms ease;
+  }
+
+  .footprint[data-phase='om'] .footprint__legend li::after {
+    background: conic-gradient(
+      from var(--beam),
+      transparent 0 62%,
+      rgba(95, 211, 154, 0.2) 70%,
+      var(--brand-green-bright) 82%,
+      #ffffff 86%,
+      var(--brand-green) 92%,
+      transparent 100%
+    );
+  }
+
+  .footprint[data-phase='portfolio'] .footprint__legend li:nth-child(3)::after,
+  .footprint[data-phase='portfolio'] .footprint__legend li:nth-child(4)::after,
+  .footprint[data-phase='om'] .footprint__legend li:nth-child(1)::after,
+  .footprint[data-phase='om'] .footprint__legend li:nth-child(2)::after,
+  .footprint[data-phase='om'] .footprint__legend li:nth-child(5)::after {
+    opacity: 1;
+    animation: beam-run 2.4s linear infinite;
+  }
+
+  .footprint__legend li:nth-child(4)::after,
+  .footprint__legend li:nth-child(2)::after {
+    animation-delay: -0.8s !important;
+  }
+
+  .footprint__legend li:nth-child(5)::after {
+    animation-delay: -1.6s !important;
+  }
+
+  @keyframes beam-run {
+    to {
+      --beam: 360deg;
+    }
+  }
+
   .footprint[data-phase] :is(.footprint__legend) li {
     opacity: 1;
   }
@@ -1354,7 +1463,7 @@ const label = { x: 850, y: 404 };
 
   @media (min-width: 1024px) {
     :global(html.md:not(.md-reduce)) .footprint[data-fly-on] {
-      height: 280vh;
+      height: 420vh;
       padding-block: 0;
     }
 
