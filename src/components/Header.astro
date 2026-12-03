@@ -562,6 +562,67 @@ const topLevel = new Set(primaryNav.map((item) => item.href));
       margin-right: 0.1rem;
     }
   }
+
+  /* Prototype D (Ross 2026-12-03): one spacing rule for every top-level item. Each item is a
+     pill with the same side padding; a chevron sits inside its item's pill, so items with and
+     without a menu are spaced the same and hover as one unit. */
+  .primary-nav__list {
+    gap: 0.15rem;
+  }
+
+  .primary-nav__list > li {
+    padding-inline: 0.7rem;
+    border-radius: var(--r-pill);
+    transition: background-color 250ms ease;
+  }
+
+  .primary-nav__list > li:hover,
+  .primary-nav__list > li.is-open {
+    background: rgba(0, 75, 141, 0.06);
+  }
+
+  .primary-nav__list > li > a,
+  .primary-nav__list > li.has-submenu > a {
+    padding: 0.55rem 0;
+  }
+
+  .primary-nav__list > li > a::after {
+    left: 0;
+    right: 0;
+  }
+
+  .primary-nav__list .submenu-toggle {
+    width: auto;
+    height: 28px;
+    margin: 0 0 0 0.3rem;
+    padding: 0;
+    color: var(--ink);
+  }
+
+  .primary-nav__list .submenu-toggle :global(svg) {
+    width: 15px;
+    height: 15px;
+  }
+
+  @media (min-width: 1100px) and (max-width: 1279px) {
+    .primary-nav__list > li {
+      padding-inline: 0.45rem;
+    }
+
+    .primary-nav__list > li > a,
+    .primary-nav__list > li.has-submenu > a {
+      padding: 0.55rem 0;
+    }
+
+    .primary-nav__list > li > a::after {
+      left: 0;
+      right: 0;
+    }
+
+    .primary-nav__list .submenu-toggle {
+      margin: 0 0 0 0.2rem;
+    }
+  }
 </style>
 
 <script>

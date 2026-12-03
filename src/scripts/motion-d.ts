@@ -223,8 +223,8 @@ if (finePointer && !reduce) {
       const r = btn.getBoundingClientRect();
       const dx = e.clientX - (r.left + r.width / 2);
       const dy = e.clientY - (r.top + r.height / 2);
-      btn.style.setProperty('--tx', `${(dx * 0.18).toFixed(1)}px`);
-      btn.style.setProperty('--ty', `${(dy * 0.3).toFixed(1)}px`);
+      btn.style.setProperty('--tx', `${Math.max(-4, Math.min(4, dx * 0.06)).toFixed(1)}px`);
+      btn.style.setProperty('--ty', `${Math.max(-3, Math.min(3, dy * 0.12)).toFixed(1)}px`);
     });
     btn.addEventListener('pointerleave', () => {
       btn.style.setProperty('--tx', '0px');

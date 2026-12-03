@@ -47,7 +47,7 @@ const titleParts = (title: string) => {
       </button>
     )}
     <div class="carousel__viewport" data-viewport>
-      <div class="carousel__slides" aria-live="off" data-slides data-parallax="0.22">
+      <div class="carousel__slides" aria-live="off" data-slides>
         {slides.map((slide, i) => (
           <div
             class:list={['carousel__slide', { 'is-active': i === 0 }]}
@@ -72,7 +72,7 @@ const titleParts = (title: string) => {
                   ? `object-position: ${slide.focus}; transform-origin: ${slide.focus}`
                   : undefined
               }
-              pictureAttributes={{ class: 'carousel__picture' }}
+              pictureAttributes={{ class: 'carousel__picture', 'data-parallax': '0.22' }}
             />
             <div class="carousel__caption">
               <a class="carousel__title" href={href(slide.href)}>
