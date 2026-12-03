@@ -19,6 +19,9 @@ import { stateList } from '@lib/format';
 import { feature } from 'topojson-client';
 import { presimplify, simplify, quantile } from 'topojson-simplify';
 import statesTopo from 'us-atlas/states-10m.json';
+import { getPublishedProjects, headlineFigure, TYPE_LABELS } from '@lib/projects';
+import { stateName } from '@lib/format';
+import { href } from '@lib/href';
 
 interface Props {
   eyebrow?: string;
@@ -77,7 +80,52 @@ const omFips = new Set(omStates.map((s) => FIPS[s]).filter(Boolean));
 const pre = presimplify(statesTopo as any);
 const simple = simplify(pre, quantile(pre, 0.08));
 const round = (c: any): any => (typeof c[0] === 'number' ? [+c[0].toFixed(2), +c[1].toFixed(2)] : c.map(round));
+// Interactive pins for the globe (Ross 2026-12-03): one per town, with the town, its status
+// and any published project there (name, figure, year and a link to its page).
+const published = await getPublishedProjects();
+type GlobePin = {
+  lon: number;
+  lat: number;
+  town: string;
+  state: string;
+  om: boolean;
+  heritage: boolean;
+  projects: { title: string; href: string; figure: string | null; year?: number; type: string }[];
+};
+const globePins: GlobePin[] = [];
+const addPin = (t: { lon: number; lat: number; town: string; state: string; om: boolean; heritage?: boolean }) => {
+  const near = globePins.find((g) => Math.hypot(g.lon - t.lon, g.lat - t.lat) < 0.12);
+  if (near) {
+    near.om ||= t.om;
+    return;
+  }
+  globePins.push({ ...t, heritage: !!t.heritage, projects: [] });
+};
+omTowns.forEach((t) => addPin({ ...t, om: true }));
+completedTowns.filter((t) => showHeritageTowns || !t.heritage).forEach((t) => addPin({ ...t, om: false }));
+for (const proj of published) {
+  const c = proj.data.coordinates;
+  if (!c) continue;
+  addPin({ lon: c.lon, lat: c.lat, town: proj.data.city ?? stateName(proj.data.state), state: proj.data.state, om: false });
+  const pin = globePins
+    .filter((g) => g.state === proj.data.state)
+    .sort((a, b) => Math.hypot(a.lon - c.lon, a.lat - c.lat) - Math.hypot(b.lon - c.lon, b.lat - c.lat))[0];
+  if (pin && Math.hypot(pin.lon - c.lon, pin.lat - c.lat) < 0.3) {
+    pin.heritage = false;
+    pin.projects.push({
+      title: proj.data.title,
+      href: href(`/project/${proj.id}/`),
+      figure: headlineFigure(proj),
+      year: proj.data.year,
+      type: TYPE_LABELS[proj.data.type],
+    });
+  }
+}
+const hqLonLat: [number, number] = [company.address.geo.lng, company.address.geo.lat];
+const globePinsFiltered = globePins.filter((g) => Math.hypot(g.lon - hqLonLat[0], g.lat - hqLonLat[1]) > 0.08);
+
 const globeData = JSON.stringify({
+  pins: globePinsFiltered,
   hq: [company.address.geo.lng, company.address.geo.lat],
   states: (feature(simple, (simple as any).objects.states) as any).features
     .filter((f: any) => !['02', '15', '72', '78', '60', '66', '69'].includes(String(f.id)))
@@ -100,6 +148,8 @@ const label = { x: 850, y: 404 };
     <div class="footprint__body">
       <figure class="footprint__figure">
         <canvas class="footprint__globe" aria-hidden="true"></canvas>
+        <div class="globe-pins" role="group" aria-label="Project locations: select a pin for details"></div>
+        <div class="globe-hq" aria-hidden="true"><span></span><span></span><span></span></div>
         <script type="application/json" class="footprint__globe-data" set:html={globeData} />
         <svg
           class="footprint__map"
@@ -217,6 +267,11 @@ const label = { x: 850, y: 404 };
         </svg>
       </figure>
 
+      <svg class="globe-link" aria-hidden="true" focusable="false"><path /><circle r="4" /></svg>
+      <aside class="globe-card" hidden aria-live="polite">
+        <button type="button" class="globe-card__close" aria-label="Close project details">×</button>
+        <div class="globe-card__body"></div>
+      </aside>
       <ul class="footprint__legend" aria-label="Map key" data-m-stagger>
         <li>
           <svg class="footprint__key-hq" viewBox="-12 -36 24 40" aria-hidden="true">
@@ -264,30 +319,92 @@ const label = { x: 850, y: 404 };
 </section>
 
 <script>
-  /* Prototype D: a globe fly-over that lands on the footprint map, focuses on the O&M states
-     around Holly Springs and pulls back out. Scroll-scrubbed with a short pin on desktop; on
-     phones and short screens it plays once by itself when the map comes into view. Reduced
-     motion or no JavaScript: the flat map as deployed. */
-  import { geoOrthographic, geoPath, geoGraticule10 } from 'd3-geo';
+  /* Prototype D (Ross 2026-12-03, note 4): the footprint map is a globe. It spins in from the
+     Atlantic, lands on the lower 48 with the state lines and colours of the flat map, focuses
+     on the O&M states around Holly Springs and pulls back out; desktop scroll drives it while
+     the section holds in place, phones play it once. Once landed it stays live: drag to look
+     around within the US, and select any pin for a details card drawn out beside the map,
+     with a link to the full project page where there is one. Reduced motion or no JavaScript:
+     the flat map as deployed. */
+  import { geoOrthographic, geoPath, geoGraticule10, geoDistance } from 'd3-geo';
+
+  type Pin = {
+    lon: number;
+    lat: number;
+    town: string;
+    state: string;
+    om: boolean;
+    heritage: boolean;
+    projects: { title: string; href: string; figure: string | null; year?: number; type: string }[];
+  };
 
   const section = document.querySelector<HTMLElement>('[data-flyover]');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (section && !reduce) {
+    const body = section.querySelector<HTMLElement>('.footprint__body')!;
     const figure = section.querySelector<HTMLElement>('.footprint__figure')!;
     const canvas = section.querySelector<HTMLCanvasElement>('.footprint__globe')!;
+    const pinLayer = section.querySelector<HTMLElement>('.globe-pins')!;
+    const hqEl = section.querySelector<HTMLElement>('.globe-hq')!;
+    const card = section.querySelector<HTMLElement>('.globe-card')!;
+    const cardBody = card.querySelector<HTMLElement>('.globe-card__body')!;
+    const link = section.querySelector<SVGSVGElement>('.globe-link')!;
+    const linkPath = link.querySelector('path')!;
+    const linkDot = link.querySelector('circle')!;
     const data = JSON.parse(section.querySelector('.footprint__globe-data')!.textContent!);
+    const pins: Pin[] = data.pins;
     const ctx = canvas.getContext('2d')!;
-    const proj = geoOrthographic().clipAngle(90);
+    const proj = geoOrthographic().clipAngle(90).precision(0.4);
     const path = geoPath(proj, ctx);
     const grat = geoGraticule10();
-    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+
+    const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
     const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
     const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+    const US: [number, number] = [-96, 38.4];
+    const OM: [number, number] = [-80.6, 34.6];
+    const START: [number, number] = [-18, 22];
+    const LON = [-106, -84];
+    const LAT = [32, 44];
+
     let w = 0;
     let h = 0;
     let pinned = false;
-    let pinsDropped = false;
+    let p = 0;
+    let drag: [number, number] = [0, 0];
+    let selected: number | null = null;
+    let landed = false;
+
+    // One button per pin, positioned on the globe each frame.
+    const buttons = pins.map((pin, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'globe-pin' + (pin.om ? ' is-om' : '') + (pin.projects.length ? ' has-project' : '');
+      b.style.setProperty('--i', String(i % 40));
+      const status = pin.om ? 'active O&M contract' : 'project we have built';
+      b.setAttribute('aria-label', `${pin.town}, ${pin.state}: ${status}`);
+      b.addEventListener('click', (e) => {
+        const me = e as MouseEvent;
+        if (me.detail === 0) return select(i, true);
+        // Towns sit close together in places: open the pin nearest the pointer.
+        let best = i;
+        let bestD = Infinity;
+        buttons.forEach((other, j) => {
+          if (other.hidden) return;
+          const r = other.getBoundingClientRect();
+          const d = Math.hypot(r.left + r.width / 2 - me.clientX, r.top + r.height / 2 - me.clientY);
+          if (d < bestD) {
+            bestD = d;
+            best = j;
+          }
+        });
+        select(best, false);
+      });
+      pinLayer.appendChild(b);
+      return b;
+    });
 
     const size = () => {
       const r = figure.getBoundingClientRect();
@@ -301,49 +418,49 @@ const label = { x: 850, y: 404 };
       section.toggleAttribute('data-fly-on', pinned);
     };
 
-    const render = (p: number) => {
-      const g = ease(seg(p, 0, 0.42));
-      const globeAlpha = 1 - seg(p, 0.32, 0.46);
-      const mapAlpha = seg(p, 0.36, 0.5);
-      const land = ease(seg(p, 0.36, 0.52));
-      const zin = ease(seg(p, 0.55, 0.68));
-      const zout = ease(seg(p, 0.8, 0.94));
-      const zoom = 1 + 1.6 * zin * (1 - zout);
-      figure.style.setProperty('--globe-a', globeAlpha.toFixed(3));
-      figure.style.setProperty('--map-a', mapAlpha.toFixed(3));
-      figure.style.setProperty('--map-s', (lerp(1.35, 1, land) * zoom).toFixed(4));
-      figure.classList.toggle('is-focus', zin > 0.6 && zout < 0.4);
-      if (!pinsDropped && p > 0.44) {
-        pinsDropped = true;
-        figure.classList.add('is-visible');
+    const view = () => {
+      const kUS = Math.min(w * 1.18, h * 1.95);
+      const g = ease(seg(p, 0, 0.45));
+      const f = ease(seg(p, 0.55, 0.7)) * (1 - ease(seg(p, 0.82, 0.95)));
+      let lon = lerp(lerp(START[0], US[0], g), OM[0], f);
+      let lat = lerp(lerp(START[1], US[1], g), OM[1], f);
+      const k0 = Math.min(w, h) * 0.44;
+      let k = k0 * Math.pow(kUS / k0, g) * Math.pow(2.4, f);
+      landed = g > 0.98;
+      if (landed) {
+        lon = clamp(lon + drag[0], LON[0], LON[1]);
+        lat = clamp(lat + drag[1], LAT[0], LAT[1]);
       }
-      if (globeAlpha <= 0) {
-        ctx.clearRect(0, 0, w, h);
-        return;
-      }
-      const r0 = Math.min(w, h) * 0.42;
-      const r1 = w * 1.05;
-      proj
-        .translate([w / 2, h / 2])
-        .scale(lerp(r0, r1, g * g))
-        .rotate([-lerp(30, -96, g), -lerp(12, 38, g)]);
+      return { lon, lat, k, g, f };
+    };
+
+    const render = () => {
+      const v = view();
+      proj.translate([w / 2, h / 2]).scale(v.k).rotate([-v.lon, -v.lat]);
+      section.classList.toggle('is-landed', landed);
+      figure.classList.toggle('is-focus', v.f > 0.5);
+      pinLayer.classList.toggle('is-in', p > 0.42);
+
       ctx.clearRect(0, 0, w, h);
-      const R = proj.scale();
-      const halo = ctx.createRadialGradient(w / 2, h / 2, R * 0.9, w / 2, h / 2, R * 1.12);
-      halo.addColorStop(0, 'rgba(63,207,196,0.35)');
-      halo.addColorStop(1, 'rgba(63,207,196,0)');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(w / 2, h / 2, R * 1.12, 0, Math.PI * 2);
-      ctx.fill();
-      const sea = ctx.createRadialGradient(w / 2 - R * 0.35, h / 2 - R * 0.4, R * 0.1, w / 2, h / 2, R);
-      sea.addColorStop(0, '#0f5fad');
-      sea.addColorStop(1, '#002352');
+      const R = v.k;
+      const [cx, cy] = [w / 2, h / 2];
+      if (R < w * 1.4) {
+        const halo = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.14);
+        halo.addColorStop(0, 'rgba(63,207,196,0.32)');
+        halo.addColorStop(1, 'rgba(63,207,196,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 1.14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const sea = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+      sea.addColorStop(0, '#e9f1f8');
+      sea.addColorStop(1, '#c9d9ea');
       ctx.fillStyle = sea;
       ctx.beginPath();
       path({ type: 'Sphere' } as any);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = 'rgba(0,62,120,0.10)';
       ctx.lineWidth = 0.8;
       ctx.beginPath();
       path(grat);
@@ -351,53 +468,170 @@ const label = { x: 850, y: 404 };
       for (const st of data.states) {
         ctx.beginPath();
         path(st.g);
-        ctx.fillStyle = st.om ? 'rgba(95,211,154,0.92)' : 'rgba(158,237,230,0.42)';
+        ctx.fillStyle = st.om ? '#008752' : v.f > 0.5 ? 'rgba(59,125,196,0.45)' : '#3b7dc4';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-        ctx.lineWidth = 0.6;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 0.8;
         ctx.stroke();
       }
+
+      const center: [number, number] = [v.lon, v.lat];
+      buttons.forEach((b, i) => {
+        const pin = pins[i];
+        const xy = proj([pin.lon, pin.lat]);
+        const visible = xy && geoDistance([pin.lon, pin.lat], center) < Math.PI / 2 - 0.05;
+        b.hidden = !visible;
+        if (visible && xy) b.style.transform = `translate(${xy[0].toFixed(1)}px, ${xy[1].toFixed(1)}px)`;
+      });
       const hq = proj(data.hq);
-      if (hq) {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(hq[0], hq[1], 4 + 3 * g, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(63,207,196,0.8)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(hq[0], hq[1], 9 + 6 * g, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      hqEl.style.opacity = hq ? '1' : '0';
+      if (hq) hqEl.style.transform = `translate(${hq[0].toFixed(1)}px, ${hq[1].toFixed(1)}px)`;
+      drawLink();
     };
 
-    let last = -1;
+    // ---------- Details card ----------
+    const esc = (t: string) =>
+      t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function select(i: number, fromKeyboard: boolean) {
+      if (selected === i) return close();
+      buttons.forEach((b) => b.classList.remove('is-selected'));
+      selected = i;
+      const pin = pins[i];
+      buttons[i].classList.add('is-selected');
+      const status = pin.om ? 'Active O&M contract' : 'Projects we have built';
+      const list = pin.projects
+        .map((pr) => {
+          const meta = [pr.figure, pr.type, pr.year].filter(Boolean).join(' · ');
+          return `<li><strong>${esc(pr.title)}</strong>${meta ? `<span>${esc(meta)}</span>` : ''}<a class="link-arrow" href="${pr.href}">View the project</a></li>`;
+        })
+        .join('');
+      cardBody.innerHTML = `<p class="globe-card__status${pin.om ? ' is-om' : ''}">${status}</p><h3 tabindex="-1">${esc(pin.town)}, ${esc(pin.state)}</h3>${list ? `<ul>${list}</ul>` : ''}`;
+      card.hidden = false;
+      card.classList.remove('is-open');
+      void card.offsetWidth;
+      card.classList.add('is-open');
+      placeCard();
+      link.classList.remove('is-drawn');
+      void link.getBoundingClientRect();
+      link.classList.add('is-drawn');
+      drawLink();
+      if (fromKeyboard) card.querySelector<HTMLElement>('h3')!.focus();
+    }
+
+    function close() {
+      if (selected !== null) buttons[selected].classList.remove('is-selected');
+      const last = selected;
+      selected = null;
+      card.hidden = true;
+      link.classList.remove('is-drawn');
+      if (last !== null && card.contains(document.activeElement)) buttons[last].focus();
+    }
+
+    const wide = () => window.innerWidth >= 1024;
+
+    function placeCard() {
+      if (selected === null) return;
+      if (wide()) {
+        const xy = proj([pins[selected].lon, pins[selected].lat]);
+        const pinY = figure.offsetTop + (xy ? xy[1] : 0);
+        const top = clamp(pinY - 60, 0, Math.max(0, body.offsetHeight - card.offsetHeight));
+        card.style.top = `${top}px`;
+        card.style.left = `${figure.offsetLeft + figure.offsetWidth + 24}px`;
+      } else {
+        card.style.top = `${figure.offsetTop + figure.offsetHeight + 16}px`;
+        card.style.left = '0px';
+      }
+    }
+
+    function drawLink() {
+      if (selected === null || card.hidden) return;
+      const pin = pins[selected];
+      const xy = proj([pin.lon, pin.lat]);
+      if (!xy || buttons[selected].hidden) {
+        linkPath.setAttribute('d', '');
+        return;
+      }
+      // Layout positions relative to the map's container, so the line never lags the page.
+      const x1 = figure.offsetLeft + xy[0];
+      const y1 = figure.offsetTop + xy[1];
+      let x2: number;
+      let y2: number;
+      if (wide()) {
+        x2 = card.offsetLeft;
+        y2 = card.offsetTop + 34;
+      } else {
+        x2 = card.offsetLeft + 36;
+        y2 = card.offsetTop;
+      }
+      const mx = wide() ? (x1 + x2) / 2 : x1;
+      const my = wide() ? y1 : (y1 + y2) / 2;
+      linkPath.setAttribute('d', `M${x1} ${y1} C ${mx} ${my} ${wide() ? mx : x2} ${y2} ${x2} ${y2}`);
+      linkDot.setAttribute('cx', String(x1));
+      linkDot.setAttribute('cy', String(y1));
+    }
+
+    card.querySelector('.globe-card__close')!.addEventListener('click', close);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && selected !== null) close();
+    });
+
+    // ---------- Drag to look around (within the US only) ----------
+    let dragging: { x: number; y: number; d: [number, number] } | null = null;
+    figure.addEventListener('pointerdown', (e) => {
+      if (!landed || (e.target as HTMLElement).closest('.globe-pin')) return;
+      dragging = { x: e.clientX, y: e.clientY, d: [...drag] as [number, number] };
+      figure.setPointerCapture(e.pointerId);
+      figure.classList.add('is-dragging');
+    });
+    figure.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const deg = 180 / Math.PI / proj.scale();
+      drag = [dragging.d[0] - (e.clientX - dragging.x) * deg, dragging.d[1] + (e.clientY - dragging.y) * deg];
+      const v = view();
+      // Keep the offset itself inside the bounds so it never builds up past the edge.
+      drag[0] = clamp(v.lon, LON[0], LON[1]) - (v.lon - drag[0]);
+      drag[1] = clamp(v.lat, LAT[0], LAT[1]) - (v.lat - drag[1]);
+      requestAnimationFrame(render);
+    });
+    const endDrag = () => {
+      dragging = null;
+      figure.classList.remove('is-dragging');
+    };
+    figure.addEventListener('pointerup', endDrag);
+    figure.addEventListener('pointercancel', endDrag);
+
+    // ---------- Drive it ----------
     const onScroll = () => {
       if (!pinned) return;
       const r = section.getBoundingClientRect();
-      const p = clamp(-r.top / Math.max(1, r.height - window.innerHeight));
-      if (Math.abs(p - last) > 0.0005) {
-        last = p;
-        render(p);
+      const np = clamp(-r.top / Math.max(1, r.height - window.innerHeight));
+      if (Math.abs(np - p) > 0.0004) {
+        p = np;
+        render();
+        placeCard();
       }
     };
 
     const play = () => {
       const start = performance.now();
-      const dur = 5200;
       const tick = (t: number) => {
-        const p = clamp((t - start) / dur);
-        render(p);
+        p = clamp((t - start) / 6500);
+        render();
         if (p < 1) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     };
 
+    // The map key shows the globe's smaller pins.
+    const keys = section.querySelectorAll<SVGSVGElement>('.footprint__key-pin');
+    if (keys[0]) keys[0].innerHTML = '<circle cx="0" cy="-9" r="5" fill="#fff" stroke="#0b2440" stroke-opacity="0.65" stroke-width="1.5"></circle>';
+    if (keys[1]) keys[1].innerHTML = '<circle cx="0" cy="-9" r="5.5" fill="#003e78" stroke="#fff" stroke-width="1.5"></circle><circle cx="0" cy="-9" r="1.8" fill="#fff"></circle>';
+
     size();
     section.classList.add('is-flying');
-    render(0);
+    render();
     if (pinned) {
-      window.addEventListener('scroll', () => requestAnimationFrame(onScroll), { passive: true });
       onScroll();
     } else {
       new IntersectionObserver(
@@ -407,13 +641,25 @@ const label = { x: 850, y: 404 };
             io.disconnect();
           }
         },
-        { threshold: 0.45 },
+        { threshold: 0.4 },
       ).observe(figure);
     }
+    // Keep the card and its line attached while the page moves.
+    window.addEventListener(
+      'scroll',
+      () =>
+        requestAnimationFrame(() => {
+          onScroll();
+          placeCard();
+          drawLink();
+        }),
+      { passive: true },
+    );
     window.addEventListener('resize', () => {
       size();
-      last = -1;
       onScroll();
+      render();
+      placeCard();
     });
   }
 </script>
@@ -644,46 +890,306 @@ const label = { x: 850, y: 404 };
     }
   }
 
-  /* ---------- Prototype D fly-over ---------- */
+  /* ---------- Prototype D interactive globe ---------- */
   .footprint__figure {
     position: relative;
   }
 
-  .footprint__globe {
+  .footprint__body {
+    position: relative;
+  }
+
+  .footprint__globe,
+  .globe-pins,
+  .globe-hq,
+  .globe-card,
+  .globe-link {
     display: none;
   }
 
-  :global(html.md:not(.md-reduce)) .footprint.is-flying .footprint__globe {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    width: 100%;
-    height: 100%;
-    opacity: var(--globe-a, 1);
-    pointer-events: none;
-  }
-
   :global(html.md:not(.md-reduce)) .footprint.is-flying .footprint__figure {
+    border-radius: var(--r-xl);
     overflow: clip;
   }
 
-  :global(html.md:not(.md-reduce)) .footprint.is-flying .footprint__map {
-    opacity: var(--map-a, 0);
-    transform: scale(var(--map-s, 1));
-    transform-origin: 85.5% 52%;
-    will-change: transform, opacity;
+  :global(html.md:not(.md-reduce)) .footprint.is-flying {
+    .footprint__map {
+      visibility: hidden;
+    }
+
+    .footprint__globe {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 14px 22px rgba(0, 35, 82, 0.14));
+    }
+
+    .globe-pins,
+    .globe-hq {
+      display: block;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .globe-link {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .globe-card:not([hidden]) {
+      display: block;
+    }
   }
 
-  /* While focused on the O&M states, the rest of the country steps back. */
-  .footprint__states path,
-  .footprint__pins use {
-    transition: opacity 600ms ease;
+  :global(html.md) .footprint.is-landed .footprint__figure {
+    cursor: grab;
+    touch-action: pan-y;
   }
 
-  .footprint__figure.is-focus .footprint__states .is-project,
-  .footprint__figure.is-focus .footprint__pins use:not(.is-om) {
-    opacity: 0.35;
+  :global(html.md) .footprint__figure.is-dragging {
+    cursor: grabbing;
+  }
+
+  /* Pins: small heads so neighbouring towns stay apart; O&M towns navy with a white centre. */
+  :global(.globe-pin) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+
+  :global(.globe-pin::before) {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow:
+      0 0 0 1.5px rgba(11, 36, 64, 0.65),
+      0 2px 4px rgba(11, 36, 64, 0.35);
+    transition: transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  :global(.globe-pin.is-om::before) {
+    background: radial-gradient(circle, #fff 0 28%, var(--brand-navy) 30%);
+    box-shadow:
+      0 0 0 1.5px #fff,
+      0 2px 4px rgba(11, 36, 64, 0.35);
+  }
+
+  :global(.globe-pin.has-project::before) {
+    background: radial-gradient(circle, var(--brand-green) 0 34%, #fff 36%);
+  }
+
+  :global(.globe-pin:hover::before),
+  :global(.globe-pin:focus-visible::before),
+  :global(.globe-pin.is-selected::before) {
+    transform: scale(1.6);
+  }
+
+  :global(.globe-pin.is-selected::before) {
+    box-shadow:
+      0 0 0 2px var(--aqua-400),
+      0 0 0 7px rgba(63, 207, 196, 0.3);
+  }
+
+  :global(.globe-pin:focus-visible) {
+    outline: 2px solid var(--brand-blue);
+    outline-offset: 1px;
+  }
+
+  .globe-pins.is-in :global(.globe-pin) {
+    opacity: 1;
+    animation: pin-pop 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation-delay: calc(var(--i, 0) * 22ms);
+  }
+
+  .footprint__figure.is-focus :global(.globe-pin:not(.is-om)) {
+    opacity: 0.45;
+  }
+
+  @keyframes pin-pop {
+    from { opacity: 0; scale: 0.2; }
+    to { opacity: 1; scale: 1; }
+  }
+
+  /* Headquarters: a larger navy pin with rings that keep expanding, above every other pin. */
+  .globe-hq {
+    z-index: 3;
+  }
+
+  .globe-hq {
+    width: 0;
+    height: 0;
+  }
+
+  .globe-hq span {
+    position: absolute;
+    left: -9px;
+    top: -9px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+  }
+
+  .globe-hq span:first-child {
+    background: radial-gradient(circle, #00a466 0 30%, #fff 32% 46%, var(--navy-deep) 48%);
+    box-shadow:
+      0 0 0 2px #fff,
+      0 4px 10px rgba(0, 35, 82, 0.45);
+    z-index: 2;
+  }
+
+  .globe-hq span:not(:first-child) {
+    border: 2px solid var(--aqua-400);
+    animation: hq-ring 2.6s ease-out infinite;
+  }
+
+  .globe-hq span:nth-child(3) {
+    animation-delay: 1.3s;
+  }
+
+  @keyframes hq-ring {
+    from { transform: scale(1); opacity: 0.9; }
+    to { transform: scale(4.2); opacity: 0; }
+  }
+
+  /* The line drawn from the selected pin to its card. */
+  .globe-link path {
+    fill: none;
+    stroke: var(--brand-green);
+    stroke-width: 1.6;
+    stroke-dasharray: 600;
+    stroke-dashoffset: 600;
+  }
+
+  .globe-link circle {
+    fill: var(--aqua-400);
+    opacity: 0;
+  }
+
+  .globe-link.is-drawn path {
+    animation: link-draw 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .globe-link.is-drawn circle {
+    opacity: 1;
+  }
+
+  @keyframes link-draw {
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* The details card, beside the map on desktop and under it on phones. */
+  .globe-card {
+    position: absolute;
+    z-index: 5;
+    width: min(320px, 100%);
+    padding: 1.1rem 1.2rem 1.2rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--brand-green);
+    border-radius: var(--r-md);
+    background: #fff;
+    box-shadow: var(--shadow-3);
+  }
+
+  .globe-card.is-open {
+    animation: card-in 600ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both;
+  }
+
+  @keyframes card-in {
+    from { opacity: 0; transform: translateX(-14px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .globe-card__close {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .globe-card__close:hover {
+    background: var(--mist-100);
+  }
+
+  .globe-card :global(.globe-card__status) {
+    margin: 0;
+    color: var(--brand-blue);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .globe-card :global(.globe-card__status.is-om) {
+    color: var(--brand-green-dark);
+  }
+
+  .globe-card :global(h3) {
+    margin: 0.2rem 2rem 0 0;
+    font-size: 1.15rem;
+  }
+
+  .globe-card :global(h3:focus) {
+    outline: none;
+  }
+
+  .globe-card :global(ul) {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .globe-card :global(li) {
+    display: grid;
+    gap: 0.2rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .globe-card :global(li span) {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+  }
+
+  .globe-card :global(.link-arrow) {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  @media (max-width: 1023px) {
+    .globe-card {
+      position: absolute;
+      width: 100%;
+    }
   }
 
   @media (min-width: 1024px) {
