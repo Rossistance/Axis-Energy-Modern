@@ -334,3 +334,25 @@ document.addEventListener('click', (e) => {
     else logo.addEventListener('load', start, { once: true });
   }
 }
+
+
+/* ---------- Hero fade stops just past the copy (round 5) ---------- */
+{
+  const copy = document.querySelector<HTMLElement>('.hero__copy');
+  const hero = document.querySelector<HTMLElement>('.hero');
+  if (copy && hero) {
+    const set = () => {
+      const words = copy.querySelector<HTMLElement>('.partnership__words');
+      const graph = copy.querySelector<HTMLElement>('.partnership__graph');
+      const right = Math.max(
+        ...[words, graph, copy.querySelector<HTMLElement>('.partnership__cta')]
+          .filter(Boolean)
+          .map((el) => (el as HTMLElement).getBoundingClientRect().right),
+      );
+      hero.style.setProperty('--copy-end', `${Math.round(right - hero.getBoundingClientRect().left)}px`);
+    };
+    set();
+    window.addEventListener('resize', set);
+    document.fonts?.ready.then(set);
+  }
+}
