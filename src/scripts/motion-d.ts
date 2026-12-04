@@ -367,3 +367,31 @@ document.addEventListener('click', (e) => {
     document.fonts?.ready.then(set);
   }
 }
+
+
+/* ---------- Cursor light (round 10): eased, follows the pointer in pixels ---------- */
+if (!reduce && finePointer) {
+  let tx = window.innerWidth * 0.7;
+  let ty = window.innerHeight * 0.3;
+  let x = tx;
+  let y = ty;
+  let raf = 0;
+  const step = () => {
+    x += (tx - x) * 0.12;
+    y += (ty - y) * 0.12;
+    root.style.setProperty('--cx', `${x.toFixed(1)}px`);
+    root.style.setProperty('--cy', `${y.toFixed(1)}px`);
+    raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(step) : 0;
+  };
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      tx = e.clientX;
+      ty = e.clientY;
+      root.style.setProperty('--glow-on', '1');
+      if (!raf) raf = requestAnimationFrame(step);
+    },
+    { passive: true },
+  );
+  document.addEventListener('pointerleave', () => root.style.setProperty('--glow-on', '0'));
+}

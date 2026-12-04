@@ -503,3 +503,33 @@ html.md .band-alt,
 html.md .band-light {
   background: rgba(233, 242, 246, 0.7);
 }
+
+
+/* Round 10 note: a larger, softer light follows the cursor through the light sections, on a
+   slightly deeper tinted base so it reads clearly. */
+html.md body {
+  background-color: #ecf4f5;
+}
+
+html.md body::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  width: 900px;
+  height: 900px;
+  margin: -450px 0 0 -450px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(90, 169, 230, 0.3) 0%,
+    rgba(90, 169, 230, 0.16) 30%,
+    rgba(59, 125, 196, 0.06) 52%,
+    transparent 68%
+  );
+  transform: translate(var(--cx, 70vw), var(--cy, 30vh));
+  opacity: var(--glow-on, 0);
+  transition: opacity 600ms ease;
+}
