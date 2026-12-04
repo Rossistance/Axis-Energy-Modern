@@ -6,7 +6,7 @@ interface Props {
 const { steps } = Astro.props;
 ---
 
-<ol class="timeline" data-reveal-group data-scrub style={`--n: ${steps.length}`}>
+<ol class="timeline" data-reveal-group data-scrub data-scrub-start="0.72" data-scrub-end="0.62" style={`--n: ${steps.length}`}>
   {steps.map((step, i) => (
     <li class="timeline__step" style={`--k: ${i}`}>
       <span class="timeline__num" aria-hidden="true">
@@ -102,8 +102,8 @@ const { steps } = Astro.props;
     }
 
     .timeline__num {
-      left: 2.4rem;
-      top: 0.95rem;
+      left: 2.6rem;
+      top: 0.25rem;
       font-size: 0.85rem;
       letter-spacing: 0.08em;
       -webkit-text-fill-color: var(--text-muted);
@@ -147,7 +147,7 @@ const { steps } = Astro.props;
 
   @media (min-width: 900px) {
     .timeline__step {
-      --close: clamp(0, calc((var(--p, 1) * var(--n) - var(--k) - 1 + 0.35) * 4), 1);
+      --close: clamp(0, calc((var(--p, 1) * var(--n) - var(--k) - 1 + 0.25) * 5), 1);
       background:
         linear-gradient(rgba(63, 207, 196, calc(var(--lit) * 0.07)), rgba(63, 207, 196, calc(var(--lit) * 0.07))),
         var(--surface);

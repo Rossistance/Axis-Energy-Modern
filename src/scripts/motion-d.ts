@@ -136,8 +136,14 @@ document.querySelectorAll<HTMLElement>('[data-focus-list]').forEach((el) => {
 
 const measure = () => {
   const y = window.scrollY;
-  for (const t of [...parallax, ...scrub]) {
+  // Parallax measures its frame (the parent); scrub measures the element itself.
+  for (const t of parallax) {
     const r = (t.el.parentElement ?? t.el).getBoundingClientRect();
+    t.top = r.top + y;
+    t.h = r.height;
+  }
+  for (const t of scrub) {
+    const r = t.el.getBoundingClientRect();
     t.top = r.top + y;
     t.h = r.height;
   }
@@ -157,8 +163,12 @@ const frame = () => {
     p.el.style.transform = `translate3d(0, ${(d * p.f).toFixed(1)}px, 0)`;
   }
   for (const s of scrub) {
-    const start = s.top - vh * 0.85;
-    const end = s.top + s.h - vh * 0.45;
+    // Starts when the element's top reaches data-scrub-start of the viewport (default 85%)
+    // and ends when its bottom reaches data-scrub-end (default 45%).
+    const a = Number(s.el.dataset.scrubStart ?? 0.85);
+    const b = Number(s.el.dataset.scrubEnd ?? 0.45);
+    const start = s.top - vh * a;
+    const end = s.top + s.h - vh * b;
     const p = Math.min(1, Math.max(0, (y - start) / Math.max(1, end - start)));
     s.el.style.setProperty('--p', p.toFixed(4));
   }
