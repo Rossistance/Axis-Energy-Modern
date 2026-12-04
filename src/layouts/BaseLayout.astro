@@ -51,6 +51,7 @@ const {
     <link rel="preload" as="font" type="font/woff2" href={interWoff2} crossorigin />
     <script is:inline>
       document.documentElement.classList.add('js', 'md');
+      document.documentElement.dataset.flow = new URLSearchParams(location.search).get('flow') === 'across' ? 'across' : 'down';
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('md-reduce');
     </script>
   </head>

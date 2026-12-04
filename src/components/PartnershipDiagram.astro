@@ -168,8 +168,10 @@ const vars = `--fan: ${FAN}rem; --fan-narrow: ${FAN_NARROW}rem; --card-h: ${CARD
     const ns = 'http://www.w3.org/2000/svg';
     const draw = () => {
       svg.querySelectorAll('path, circle').forEach((n) => n.remove());
+      graph.querySelector<HTMLElement>('.partnership__built')!.style.marginLeft = '';
       if (window.innerWidth < 1024) return;
       const g = graph.getBoundingClientRect();
+      if (document.documentElement.dataset.flow === 'down') return drawDown(g);
       const bar = graph.querySelector('.partnership__built')!.getBoundingClientRect();
       const inX = bar.left - g.left - 6;
       const outX = bar.right - g.left + 6;
@@ -209,6 +211,50 @@ const vars = `--fan: ${FAN}rem; --fan-narrow: ${FAN_NARROW}rem; --card-h: ${CARD
         svg.appendChild(dot);
       }
     };
+    // Top to bottom: a bracket under the services, a stem down to the label, and a fan from
+    // the label down to each market.
+    function drawDown(g: DOMRect) {
+      const items = [...graph!.querySelectorAll('.partnership__services li')].map((li) => li.getBoundingClientRect());
+      const markets = [...graph!.querySelectorAll('.partnership__markets li')].map((li) => li.getBoundingClientRect());
+      const left = items[0].left - g.left + items[0].width / 2;
+      const right = items[items.length - 1].left - g.left + items[items.length - 1].width / 2;
+      const by = Math.max(...items.map((r) => r.bottom)) - g.top + 9;
+      const midX = (Math.min(left, markets[0].left - g.left + markets[0].width / 2) + Math.max(right, markets[markets.length - 1].left - g.left + markets[markets.length - 1].width / 2)) / 2;
+      graph!.style.setProperty('--node-x', 'start');
+      const builtEl = graph!.querySelector<HTMLElement>('.partnership__built')!;
+      builtEl.style.marginLeft = `${Math.max(0, midX - builtEl.offsetWidth / 2)}px`;
+      const bar = builtEl.getBoundingClientRect();
+      const add = (d: string, cls: string, k: number) => {
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('pathLength', '1');
+        path.setAttribute('class', cls);
+        path.style.setProperty('--k', String(k));
+        svg!.appendChild(path);
+      };
+      items.forEach((r, k) => {
+        const x = r.left - g.left + r.width / 2;
+        add(`M${x} ${r.bottom - g.top + 3} V ${by}`, 'is-in', k);
+      });
+      add(`M${left} ${by} H ${right}`, 'is-in', 4);
+      const topY = bar.top - g.top - 5;
+      add(`M${midX} ${by} V ${topY}`, 'is-in', 5);
+      const outY = bar.bottom - g.top + 5;
+      markets.forEach((r, k) => {
+        const x = r.left - g.left + r.width / 2;
+        const y = r.top - g.top - 6;
+        const c = (outY + y) / 2;
+        add(`M${midX} ${outY} C ${midX} ${c} ${x} ${c} ${x} ${y}`, 'is-out', k);
+      });
+      for (const y of [topY, outY]) {
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx', String(midX));
+        dot.setAttribute('cy', String(y));
+        dot.setAttribute('r', '3.5');
+        svg!.appendChild(dot);
+      }
+    }
+
     draw();
     window.addEventListener('resize', draw);
     document.fonts?.ready.then(draw);
@@ -859,6 +905,84 @@ const vars = `--fan: ${FAN}rem; --fan-narrow: ${FAN_NARROW}rem; --card-h: ${CARD
 
     :global(html.md:not(.md-reduce)) .partnership.m-in .partnership__markets a {
       animation-delay: calc(3.3s + var(--mi, 0) * 160ms);
+    }
+  }
+
+  /* Round 7 (Ross 2026-12-03): two versions of the flow to compare, chosen by ?flow=.
+     down (default): top to bottom, left-aligned, the label stacked in the middle.
+     across: the left-to-right flow, narrower, with the label stacked. */
+  @media (min-width: 1024px) {
+    /* The label: "Performance built" over "for", in both versions. */
+    :global(html[data-flow]) .partnership__built {
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    :global(html[data-flow]) .partnership__built::after {
+      display: block;
+      margin: 0.15rem auto 0;
+      text-align: center;
+      font-size: 0.95em;
+    }
+
+    /* ----- across: narrower ----- */
+    :global(html[data-flow='across']) .partnership__graph {
+      width: min(100%, 500px);
+      grid-template-columns: max-content 2.4rem max-content minmax(3.5rem, 1fr) max-content;
+    }
+
+    /* ----- down: top to bottom ----- */
+    :global(html[data-flow='down']) .partnership__graph {
+      display: grid;
+      grid-template-columns: max-content;
+      grid-template-rows: auto 2.1rem auto 3.2rem auto;
+      justify-items: start;
+      width: auto;
+    }
+
+    :global(html[data-flow='down']) .partnership__services {
+      grid-column: 1;
+      grid-row: 1;
+      flex-direction: row;
+      gap: 1.1rem;
+    }
+
+    :global(html[data-flow='down']) .partnership__services li {
+      text-align: left;
+    }
+
+    :global(html[data-flow='down']) .partnership__built {
+      grid-column: 1;
+      grid-row: 3;
+      justify-self: var(--node-x, center);
+      padding-inline: 0.2rem;
+    }
+
+    :global(html[data-flow='down']) .partnership__markets,
+    :global(html[data-flow='down']) .partnership__markets[class] {
+      grid-column: 1;
+      grid-row: 5;
+      flex-direction: row;
+      gap: 0.5rem;
+    }
+
+    :global(html[data-flow='down']) .partnership__markets a {
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      min-width: 6.6rem;
+      padding: 0.35rem 0.5rem;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    :global(html[data-flow='down']) .partnership__markets li {
+      display: flex;
+    }
+
+    :global(html.md:not(.md-reduce)[data-flow='down']) .partnership:not(.m-in) .partnership__markets li {
+      transform: translateY(-12px);
     }
   }
 </style>
