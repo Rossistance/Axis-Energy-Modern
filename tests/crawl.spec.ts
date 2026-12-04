@@ -66,6 +66,21 @@ for (const path of paths) {
     expect(description.length, `description length on ${path}`).toBeLessThanOrEqual(160);
 
     // @axe-core/playwright ships types for a newer playwright-core; the runtime API is identical.
+    // Check the page at rest: wait for entrance transitions to finish so a paragraph caught
+    // mid-fade is not read as low contrast (looping decoration is ignored).
+    await page
+      .waitForFunction(
+        () =>
+          document
+            .getAnimations()
+            .every(
+              (a) =>
+                a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity,
+            ),
+        undefined,
+        { timeout: 8000 },
+      )
+      .catch(() => {});
     const results = await new AxeBuilder({
       page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'],
     })
