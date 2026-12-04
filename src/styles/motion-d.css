@@ -751,7 +751,7 @@ html.md .steps__bar::after {
 @keyframes step-in {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateY(14px);
   }
 
   to {
