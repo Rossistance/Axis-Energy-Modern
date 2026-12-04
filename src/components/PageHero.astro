@@ -319,7 +319,9 @@ const widths = photo
       max-width: none;
     }
 
+    /* fit-content so the fade is measured to the end of the words, not the column. */
     .page-hero__copy h1 {
+      width: fit-content;
       max-width: none;
       white-space: nowrap;
       font-size: clamp(2rem, 1rem + 2.4vw, 3.2rem);
