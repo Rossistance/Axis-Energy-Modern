@@ -200,7 +200,6 @@ html.md [data-tilt]:hover::after {
 @media (min-width: 1024px) {
   html.md:not(.md-reduce) [data-focus-list].is-reading > * {
     opacity: 0.38;
-    transform: translateX(0);
     transition:
       opacity 600ms var(--m-ease),
       transform 600ms var(--m-ease);
@@ -208,6 +207,14 @@ html.md [data-tilt]:hover::after {
 
   html.md:not(.md-reduce) [data-focus-list].is-reading > .is-focus {
     opacity: 1;
+  }
+
+  /* The focused item's contents step in; its dividers stay put. */
+  html.md:not(.md-reduce) [data-focus-list].is-reading > * > * {
+    transition: transform 600ms var(--m-ease);
+  }
+
+  html.md:not(.md-reduce) [data-focus-list].is-reading > .is-focus > * {
     transform: translateX(10px);
   }
 }
@@ -532,4 +539,23 @@ html.md body::after {
   transform: translate(var(--cx, 70vw), var(--cy, 30vh));
   opacity: var(--glow-on, 0);
   transition: opacity 600ms ease;
+}
+
+
+/* Odometer digits keep their figure's gradient text (bug: the rolled digits were invisible
+   because gradient text does not reach transformed children). */
+html.md .odo,
+html.md .odo-col,
+html.md .odo-col > span,
+html.md .odo-ch {
+  background-image: inherit;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* History: only the text steps in, so the year never runs into its marker. */
+html.md:not(.md-reduce) .heritage.is-reading > .is-focus > .heritage__year {
+  transform: none;
 }
