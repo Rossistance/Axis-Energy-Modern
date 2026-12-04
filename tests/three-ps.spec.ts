@@ -98,17 +98,17 @@ test('home leads with the power of partnership, the brand line and two next step
   await expect(band.locator('.three-ps__projects a')).toHaveCount(3);
 });
 
-test('Why Axis states the promise and seven commitments, with proof still to come marked as such', async ({
+test('Why Axis states the promise and ten commitments, with proof still to come marked as such', async ({
   page,
 }) => {
   await page.goto('why-axis/');
   await expect(page.locator('main h1')).toHaveText(BRAND_LINE);
   const items = page.locator('#promise .promise-item');
-  await expect(items).toHaveCount(7);
-  await expect(items.nth(5).locator('h3')).toHaveText(
+  await expect(items).toHaveCount(10);
+  await expect(items.nth(8).locator('h3')).toHaveText(
     'A response to every request within 24 hours',
   );
-  await expect(items.nth(5)).toContainText('Alabama');
+  await expect(items.nth(8)).toContainText('Alabama');
 
   // Safety rates are 1910 Legacy's consolidated figures; in preview, points without a figure
   // show as "To come" (production leaves them out).

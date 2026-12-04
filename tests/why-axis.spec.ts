@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * Why Axis: the seven commitments and the six "Total project peace of mind" cards (copy
+ * Why Axis: ten commitments (the seven and Josh's six cards merged, 2026-12-04; cards' copy
  * supplied 2026-10-28, retitled as outcomes in the 3 P's update, 2026-11-02, each proof written
  * into its text 2026-11-20) with a
  * closing call to action, the stat cards without the rankings list, no O&M excellence
@@ -9,57 +9,39 @@ import { test, expect } from '@playwright/test';
  * moved to About.
  */
 
-const titles = [
-  'One call. One accountable team.',
-  'A contractor that will be there at turnover.',
-  'Quality you can verify at handover.',
-  'The right crew for your site and scale.',
-  'Owners on your project, not just employees.',
-  'Everyone home safe, and your operations keep running.',
-];
+/** Josh's six cards now live inside the ten commitments (Ross, 2026-12-04). */
+const merged = [
+  ['One call, one accountable team', 'NCEMC'],
+  ['Backed, bonded and there at turnover', 'since 1910'],
+  ['Quality you can verify at handover', 'infrared baseline'],
+  ['The right crew for your site and scale', '36.5 MWdc'],
+  ['Owners on your project, not just employees', '100% employee-owned'],
+  ['Everyone home safe, and your operations keep running', 'Avetta, Veriforce and ISNetworld'],
+] as const;
 
-/** The proof each card carries in its own text (owner, 2026-11-20). */
-const proofs = [
-  'NCEMC',
-  'since 1910',
-  'tested and commissioned',
-  '36.5 MWdc',
-  '100% employee-owned',
-  'Avetta, Veriforce and ISNetworld',
-];
-
-test('the six "Total project peace of mind" cards show their copy, numbered 01–06', async ({
-  page,
-}) => {
+test('the six cards are merged into the ten commitments, each with its proof', async ({ page }) => {
   await page.goto('why-axis/');
-  const cards = page.locator('.pillars > article');
-  await expect(cards).toHaveCount(6);
-  await expect(page.locator('.pillar--placeholder')).toHaveCount(0);
-  await expect(page.locator('.pillars h3')).toHaveText(titles);
-  await expect(page.locator('.pillars .pillar__number')).toHaveText([
-    '01',
-    '02',
-    '03',
-    '04',
-    '05',
-    '06',
-  ]);
-  for (let i = 0; i < 6; i++) {
-    expect(((await cards.nth(i).locator('p').first().textContent()) ?? '').length).toBeGreaterThan(
-      150,
-    );
-    await expect(cards.nth(i)).toContainText(proofs[i]);
+  await expect(page.locator('.pillars')).toHaveCount(0);
+  const items = page.locator('#promise .promise-item');
+  await expect(items).toHaveCount(10);
+  for (const [title, proof] of merged) {
+    const item = items.filter({ has: page.locator('h3', { hasText: title }) });
+    await expect(item).toHaveCount(1);
+    await expect(item).toContainText(proof);
   }
-  // No "Proof:" line under the cards (owner, 2026-11-20).
-  await expect(page.locator('.pillar__proof')).toHaveCount(0);
-  // None of the old card titles is left on the page.
+  await expect(page.locator('.pillars-close')).toHaveCount(1);
   const text = (await page.locator('main').textContent()) ?? '';
-  for (const old of ['Total Solution', 'Strong Financial Position', 'Bench Strength']) {
+  for (const old of [
+    'Total Solution',
+    'Strong Financial Position',
+    'Bench Strength',
+    'Total project peace of mind',
+  ]) {
     expect(text).not.toContain(old);
   }
 });
 
-test('the cards end with a call to action to Work with Axis and Projects', async ({ page }) => {
+test('the commitments are followed by a call to action to Work with Axis and Projects', async ({ page }) => {
   await page.goto('why-axis/');
   const close = page.locator('.pillars-close');
   await expect(close.locator('h3')).toHaveText('Let’s Put Our Experience to Work on Your Project.');
@@ -70,8 +52,8 @@ test('the cards end with a call to action to Work with Axis and Projects', async
   await expect(primary).toHaveAttribute('href', /\/work-with-axis\/$/);
   await expect(secondary).toHaveText('Explore our projects');
   await expect(secondary).toHaveAttribute('href', /\/projects\/$/);
-  // The block sits directly under the cards, inside the same section.
-  await expect(page.locator('section:has(.pillars) .pillars-close')).toHaveCount(1);
+  // The block follows the commitments directly.
+  await expect(page.locator('#promise + section .pillars-close')).toHaveCount(1);
 
   await primary.click();
   await expect(page).toHaveURL(/\/work-with-axis\/$/);

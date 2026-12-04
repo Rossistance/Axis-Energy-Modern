@@ -2,7 +2,6 @@
 import BaseLayout from '@layouts/BaseLayout.astro';
 import PageHero from '@components/PageHero.astro';
 import SectionHeading from '@components/SectionHeading.astro';
-import Pillars from '@components/Pillars.astro';
 import StatStrip from '@components/StatStrip.astro';
 import SafetyPartners from '@components/SafetyPartners.astro';
 import PromiseList from '@components/PromiseList.astro';
@@ -40,7 +39,7 @@ const description =
   <PageHero
     eyebrow="Why Axis"
     title={brandLine}
-    lead="Seven commitments we make on every project, and the work we have already done to keep them."
+    lead="Ten commitments we make on every project, and the work we have already done to keep them."
     photo={heroes.whyAxis}
     crumbs={[{ label: 'Why Axis', href: '/why-axis/' }]}
   />
@@ -58,14 +57,8 @@ const description =
   </section>
 
   {cards.length > 0 && (
-    <section class="section" aria-labelledby="pillars-title">
+    <section class="section section--sm" aria-label="Work with Axis">
       <div class="container">
-        <SectionHeading
-          eyebrow="Total project peace of mind"
-          title="What that means for your project"
-          id="pillars-title"
-        />
-        <Pillars {cards} />
         <div class="pillars-close" data-reveal>
           <h3>{pillarsClose.title}</h3>
           <p class="lead">{pillarsClose.body}</p>

@@ -1,6 +1,6 @@
 /**
  * The promise (3 P's update, approved by the owner 2026-11-02): one brand line in three beats,
- * seven commitments, and the proof Axis will publish once it has the figures. Since 2026-11-20
+ * ten commitments (seven merged with the six cards, 2026-12-04), and the proof Axis will publish once it has the figures. Since 2026-11-20
  * each commitment's proof is written into its body, and the site no longer names it "The Axis
  * Promise" (owner, 2026-11-20).
  */
@@ -29,10 +29,14 @@ export interface Commitment {
 const omArea = stateList(company.omStates);
 
 export const commitments: Commitment[] = [
+  // Ten commitments: the seven of the 3 P's update merged with Josh's six cards (Ross,
+  // 2026-12-04). The three that overlapped (one accountable team, the 1910 backing, verified
+  // quality at handover) are combined; Josh's crew, ownership and safety cards join as their own.
   {
     icon: 'lucide:user-check',
-    title: 'One accountable team',
-    body: 'A named project manager and superintendent stay with your project from notice to proceed through turnover, and you have their direct line. Projects drift when no one is clearly in charge of the next decision, which is why an experienced Axis superintendent is on every one of our sites today.',
+    title: 'One call, one accountable team',
+    body: 'When solar, storage, microgrid and electrical work are split among separate contractors, the owner ends up managing the gaps between them. Axis holds one contract for engineering, procurement, construction and commissioning, a named project manager and superintendent stay with your project from notice to proceed through turnover, and you have their direct line. Our O&M teams keep the system running afterwards: that is how the five-site NCEMC solar and storage portfolio was built, and Axis O&M maintains it today.',
+    link: { label: 'NCEMC portfolio', href: '/project/cooperative-solar-storage-portfolio/' },
   },
   {
     icon: 'lucide:calendar-check',
@@ -51,18 +55,33 @@ export const commitments: Commitment[] = [
   },
   {
     icon: 'lucide:shield-check',
-    title: 'Backed and bonded',
-    body: 'When a contractor runs short of cash or credit, the owner usually finds out on site. Axis is part of 1910 Legacy Enterprises, building across the Southeast since 1910, and that backing stands behind our payment and performance bonding, our procurement and the resources your project needs.',
+    title: 'Backed, bonded and there at turnover',
+    body: 'A schedule is only as strong as the company behind it, and owners usually learn that when a contractor runs short partway through. Axis is part of 1910 Legacy Enterprises, building across the Southeast since 1910, and that backing stands behind our payment and performance bonding, our procurement and the resources your project needs.',
   },
   {
-    icon: 'lucide:folder-check',
-    title: 'Documented turnover',
-    body: 'At handover you receive as-built drawings, test and commissioning reports and an infrared baseline of the array, so operations start from facts, not guesswork. It is the same testing discipline that restored Solar 55, a neglected 2.0 MWac plant, through forensic assessment, testing and performance verification.',
+    icon: 'lucide:clipboard-check',
+    title: 'Quality you can verify at handover',
+    body: 'On every Axis site an experienced superintendent works with the project manager to coordinate trade partners and oversee quality, from the first installation review through testing and commissioning, because defects that slip through surface later as lost production and warranty disputes. At handover you receive as-built drawings, test and commissioning reports and an infrared baseline of the array, the same testing discipline that restored Solar 55, a neglected 2.0 MWac plant.',
     link: { label: 'Solar 55', href: '/project/mount-olive-asset-recovery/' },
   },
   {
+    icon: 'lucide:hard-hat',
+    title: 'The right crew for your site and scale',
+    body: 'A crew sized for someone else’s project is a risk on yours: too thin for a multi-site portfolio, too heavy for a working campus. Axis pairs its own project leadership and technical team with established engineering, equipment and construction partners, and matches the effort to each project’s scope, location and complexity, from a 1.5 MWdc campus microgrid to a 36.5 MWdc portfolio of seven sites built at the same time.',
+  },
+  {
+    icon: 'lucide:users',
+    title: 'Owners on your project, not just employees',
+    body: 'Axis is 100% employee-owned through the 1910 Legacy Employee Ownership Plan, so everyone on your project shares in the company’s work and in the long-term relationship that follows. Ownership ties individual responsibility to shared success, and it shows in the care we take with our customers, our colleagues and the assets we build and maintain.',
+  },
+  {
+    icon: 'lucide:hard-hat',
+    title: 'Everyone home safe, and your operations keep running',
+    body: 'An incident on your site puts people at risk and can shut down the operations around them. Axis treats safety as a responsibility from planning through completion, with careful work planning, qualified subcontractors, field oversight and close coordination around your existing operations and electrical systems. Our safety program is graded on Avetta, Veriforce and ISNetworld.',
+    link: { label: 'Our safety program', href: '/why-axis/#safety' },
+  },
+  {
     icon: 'lucide:timer',
-    // The promise is a reply to the request, not a technician on site (Ross, 2026-11-20).
     title: 'A response to every request within 24 hours',
     body: `Tell us about a plant you own, or a problem with one, and we respond to your request ${company.responseTime}. Our O&M teams cover ${omArea}, and corrective maintenance and rapid response are part of every Axis O&M agreement, so fixing a fault does not wait on a new contract.`,
     link: { label: 'O&M services', href: '/om-and-technical-services/#corrective-maintenance' },
