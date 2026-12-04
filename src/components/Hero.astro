@@ -610,6 +610,84 @@ const { slides, chips = [], trust = [] } = Astro.props;
     }
   }
 
+  /* Round 6 (Ross 2026-12-03): the title rises to the top in line with the pills, the buttons
+     drop to just above the credentials, the pills stack small at the far right, and the fade
+     has a soft irregular edge that hugs the copy. */
+  @media (min-width: 1024px) {
+    .hero__grid {
+      align-items: stretch;
+    }
+
+    .hero__copy {
+      display: flex;
+      flex-direction: column;
+      padding-top: 0.15rem;
+    }
+
+    .hero__copy :global(.partnership) {
+      flex: 1;
+      justify-content: flex-start;
+    }
+
+    .hero__copy :global(.partnership__cta) {
+      margin-top: auto;
+      padding-top: 1rem;
+    }
+
+    /* The flow sits midway between the copy and the buttons. */
+    .hero__copy :global(.partnership__graph) {
+      margin-top: auto;
+    }
+
+    .hero__chips {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      flex-wrap: nowrap;
+      gap: 0.3rem;
+      inset: clamp(0.9rem, 2.4vh, 1.75rem) clamp(1rem, 2.4vw, 2.5rem) auto auto;
+    }
+
+    .hero__chip {
+      min-height: 24px;
+      padding: 0.18rem 0.55rem;
+      font-size: 0.66rem;
+    }
+
+    .hero__media :global(.carousel__viewport::after) {
+      background:
+        radial-gradient(
+          ellipse calc(var(--copy-end, 40vw) * 0.7) 42% at 0% 30%,
+          rgba(0, 35, 82, 0.55),
+          transparent 100%
+        ),
+        radial-gradient(
+          ellipse calc(var(--copy-end, 40vw) * 0.62) 36% at 0% 78%,
+          rgba(0, 35, 82, 0.5),
+          transparent 100%
+        ),
+        linear-gradient(
+          90deg,
+          rgba(0, 35, 82, 0.96) 0,
+          rgba(0, 35, 82, 0.9) calc(var(--copy-end, 40vw) - 220px),
+          rgba(0, 35, 82, 0.6) calc(var(--copy-end, 40vw) - 60px),
+          rgba(0, 35, 82, 0.18) calc(var(--copy-end, 40vw) + 60px),
+          rgba(0, 35, 82, 0) calc(var(--copy-end, 40vw) + 150px)
+        ),
+        linear-gradient(0deg, rgba(0, 24, 54, 0.85) 0, rgba(0, 24, 54, 0.5) 4.6rem, transparent 11rem);
+    }
+  }
+
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .hero__chips {
+      display: flex;
+    }
+
+    .hero__chip {
+      width: auto;
+    }
+  }
+
   @keyframes chip-swing {
     from {
       opacity: 0;
