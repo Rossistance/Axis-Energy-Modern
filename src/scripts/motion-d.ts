@@ -31,6 +31,10 @@ document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
 document.querySelectorAll<HTMLElement>('[data-reveal-group]').forEach((el) => {
   el.setAttribute('data-m-stagger', '');
 });
+// O&M offerings read like the commitments: the one you are reading leads (framework templates).
+document.querySelectorAll<HTMLElement>('.om-offerings__list').forEach((el) => el.setAttribute('data-focus-list', ''));
+// Link rows (404 suggestions) arrive one after another.
+document.querySelectorAll<HTMLElement>('.nf__links').forEach((el) => el.setAttribute('data-m-stagger', ''));
 // Photos in content wipe open as they arrive (framework templates).
 document.querySelectorAll<HTMLElement>('main figure.photo-frame, main figure.photo, main .market-project__thumb').forEach((fig) => {
   if (!fig.dataset.m && !fig.closest('[data-m], [data-m-stagger]')) fig.dataset.m = 'wipe';
@@ -435,7 +439,7 @@ document.querySelectorAll<HTMLElement>('main .card').forEach((card) => {
   if (card.querySelector('a[href]') || card.matches('a[href]')) card.setAttribute('data-tilt', '');
 });
 // Project figures roll like the other figures (numbers only; text figures stay still).
-document.querySelectorAll<HTMLElement>('.figures__item:not(.figures__item--text) dd').forEach((dd) => {
+document.querySelectorAll<HTMLElement>('.figures__item:not(.figures__item--text) dd, .om-figures dd').forEach((dd) => {
   if (/\d/.test(dd.textContent ?? '') && !reduce) {
     dd.setAttribute('data-odometer', '');
     odometer(dd);

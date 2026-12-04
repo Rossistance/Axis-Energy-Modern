@@ -611,15 +611,15 @@ html.md .market-project:focus-visible::before {
 }
 
 /* Project figures: tabular odometer, same as the stat strip. */
-html.md .figures dd[data-odometer] .odo {
+html.md :is(.figures, .om-figures) dd[data-odometer] .odo {
   height: 1.1em;
 }
 
-html.md .figures dd[data-odometer] .odo-col > span {
+html.md :is(.figures, .om-figures) dd[data-odometer] .odo-col > span {
   height: 1.1em;
 }
 
-html.md .figures dd[data-odometer].m-in .odo-col {
+html.md :is(.figures, .om-figures) dd[data-odometer].m-in .odo-col {
   transform: translateY(calc(var(--d) * -1.1em));
 }
 
