@@ -55,7 +55,6 @@ const vars = `--fan: ${FAN}rem; --fan-narrow: ${FAN_NARROW}rem; --card-h: ${CARD
       The Power of Partnership
     </h1>
     <p class="partnership__tagline">{brandLine}</p>
-    <p class="partnership__statement">{brandStatement}</p>
   </div>
   <p class="partnership__pain">
     We manage every engineer, crew and trade partner on your project as our own work, and Axis is
@@ -73,6 +72,7 @@ const vars = `--fan: ${FAN}rem; --fan-narrow: ${FAN_NARROW}rem; --card-h: ${CARD
       </linearGradient>
     </defs>
   </svg>
+  <p class="partnership__statement">{brandStatement}</p>
   <ul class="partnership__services" aria-label="What we do">
     {services.map((label) => (
       <li style={`--si: ${services.indexOf(label)}`}>{label}</li>
@@ -214,45 +214,46 @@ const vars = `--fan: ${FAN}rem; --fan-narrow: ${FAN_NARROW}rem; --card-h: ${CARD
     // Top to bottom: a bracket under the services, a stem down to the label, and a fan from
     // the label down to each market.
     function drawDown(g: DOMRect) {
-      const items = [...graph!.querySelectorAll('.partnership__services li')].map((li) => li.getBoundingClientRect());
-      const markets = [...graph!.querySelectorAll('.partnership__markets li')].map((li) => li.getBoundingClientRect());
-      const left = items[0].left - g.left + items[0].width / 2;
-      const right = items[items.length - 1].left - g.left + items[items.length - 1].width / 2;
-      const by = Math.max(...items.map((r) => r.bottom)) - g.top + 9;
-      const midX = (Math.min(left, markets[0].left - g.left + markets[0].width / 2) + Math.max(right, markets[markets.length - 1].left - g.left + markets[markets.length - 1].width / 2)) / 2;
-      graph!.style.setProperty('--node-x', 'start');
-      const builtEl = graph!.querySelector<HTMLElement>('.partnership__built')!;
-      builtEl.style.marginLeft = `${Math.max(0, midX - builtEl.offsetWidth / 2)}px`;
-      const bar = builtEl.getBoundingClientRect();
-      const add = (d: string, cls: string, k: number) => {
-        const path = document.createElementNS(ns, 'path');
-        path.setAttribute('d', d);
-        path.setAttribute('pathLength', '1');
-        path.setAttribute('class', cls);
-        path.style.setProperty('--k', String(k));
-        svg!.appendChild(path);
+      const rel = (r: DOMRect) => ({
+        cx: r.left - g.left + r.width / 2,
+        top: r.top - g.top,
+        bottom: r.bottom - g.top,
+      });
+      const items = [...graph!.querySelectorAll('.partnership__services li')].map((li) => rel(li.getBoundingClientRect()));
+      const cards = [...graph!.querySelectorAll('.partnership__markets li')].map((li) => rel(li.getBoundingClientRect()));
+      const label = rel(graph!.querySelector('.partnership__built')!.getBoundingClientRect());
+      const cx = label.cx;
+      const add = (tag: string, attrs: Record<string, string>, cls: string, k: number) => {
+        const el = document.createElementNS(ns, tag);
+        for (const [n, v] of Object.entries(attrs)) el.setAttribute(n, v);
+        el.setAttribute('class', cls);
+        (el as SVGElement).style.setProperty('--k', String(k));
+        svg!.appendChild(el);
+        return el as SVGElement;
       };
-      items.forEach((r, k) => {
-        const x = r.left - g.left + r.width / 2;
-        add(`M${x} ${r.bottom - g.top + 3} V ${by}`, 'is-in', k);
+      const line = (d: string, cls: string, k: number) => add('path', { d, pathLength: '1' }, cls, k);
+      // Bracket: a tick under each service, the bar across, a stem down to the label.
+      const by = Math.max(...items.map((r) => r.bottom)) + 10;
+      items.forEach((r, k) => line(`M${r.cx} ${r.bottom + 3} V ${by}`, 'is-in', k));
+      line(`M${items[0].cx} ${by} H ${items[items.length - 1].cx}`, 'is-in', 4);
+      line(`M${cx} ${by} V ${label.top - 4}`, 'is-in', 5);
+      add('circle', { cx: String(cx), cy: String(by), r: '3.5' }, 'node', 0);
+      // Bus: a stem from the label down to a bus that spans the four cards.
+      const busY = label.bottom + 14;
+      line(`M${cx} ${label.bottom + 4} V ${busY}`, 'is-out', 0);
+      line(`M${cards[0].cx} ${busY} H ${cards[cards.length - 1].cx}`, 'is-out', 1);
+      add('circle', { cx: String(cx), cy: String(busY), r: '3.5' }, 'node', 0);
+      // A drop to each card with a switch on it.
+      cards.forEach((c, k) => {
+        const swTop = busY + 12;
+        const swBot = swTop + 15;
+        line(`M${c.cx} ${busY} V ${swTop}`, 'is-out', k + 2);
+        add('circle', { cx: String(c.cx), cy: String(swTop), r: '2.4' }, 'sw-dot', k);
+        add('circle', { cx: String(c.cx), cy: String(swBot), r: '2.4' }, 'sw-dot', k);
+        const blade = add('line', { x1: String(c.cx), y1: String(swTop), x2: String(c.cx), y2: String(swBot) }, 'sw-blade', k);
+        blade.style.transformOrigin = `${c.cx}px ${swTop}px`;
+        add('path', { d: `M${c.cx} ${swBot} V ${c.top - 3}` }, 'is-dead', k);
       });
-      add(`M${left} ${by} H ${right}`, 'is-in', 4);
-      const topY = bar.top - g.top - 5;
-      add(`M${midX} ${by} V ${topY}`, 'is-in', 5);
-      const outY = bar.bottom - g.top + 5;
-      markets.forEach((r, k) => {
-        const x = r.left - g.left + r.width / 2;
-        const y = r.top - g.top - 6;
-        const c = (outY + y) / 2;
-        add(`M${midX} ${outY} C ${midX} ${c} ${x} ${c} ${x} ${y}`, 'is-out', k);
-      });
-      for (const y of [topY, outY]) {
-        const dot = document.createElementNS(ns, 'circle');
-        dot.setAttribute('cx', String(midX));
-        dot.setAttribute('cy', String(y));
-        dot.setAttribute('r', '3.5');
-        svg!.appendChild(dot);
-      }
     }
 
     draw();
@@ -983,6 +984,167 @@ const vars = `--fan: ${FAN}rem; --fan-narrow: ${FAN_NARROW}rem; --card-h: ${CARD
 
     :global(html.md:not(.md-reduce)[data-flow='down']) .partnership:not(.m-in) .partnership__markets li {
       transform: translateY(-12px);
+    }
+  }
+
+  /* Round 8 (Ross 2026-12-03): the top-to-bottom flow on one four-column grid, so the
+     services, the bracket, the label and the market cards share the same centres. Under the
+     label it becomes a one-line diagram: a bus with a drop to each market, and on each drop
+     a switch that closes, left to right, energizing the wire and flashing the card on. */
+  @media (min-width: 1024px) {
+    :global(html[data-flow='down']) .partnership__graph {
+      --col: 7.75rem;
+      --gap: 0.6rem;
+      grid-template-columns: repeat(4, var(--col));
+      column-gap: var(--gap);
+      grid-template-rows: auto auto 1.7rem auto 4.6rem auto;
+      justify-items: stretch;
+    }
+
+    :global(html[data-flow='down']) .partnership__statement {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      max-width: none;
+      margin: 0 0 0.75rem;
+      text-align: left;
+    }
+
+    :global(html[data-flow='down']) .partnership__services {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      display: grid;
+      grid-template-columns: repeat(4, var(--col));
+      column-gap: var(--gap);
+    }
+
+    :global(html[data-flow='down']) .partnership__services li {
+      padding: 0.2rem 0;
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    :global(html[data-flow='down']) .partnership__built {
+      grid-column: 1 / -1;
+      grid-row: 4;
+      justify-self: center;
+      margin-left: 0;
+    }
+
+    :global(html[data-flow='down']) .partnership__markets,
+    :global(html[data-flow='down']) .partnership__markets[class] {
+      grid-column: 1 / -1;
+      grid-row: 6;
+      display: grid;
+      grid-template-columns: repeat(4, var(--col));
+      column-gap: var(--gap);
+    }
+
+    :global(html[data-flow='down']) .partnership__markets a {
+      min-width: 0;
+    }
+
+    /* Switches and wires */
+    :global(html[data-flow='down']) .partnership__flow :global(.sw-blade) {
+      stroke: #ffffff;
+      stroke-width: 2;
+      stroke-linecap: round;
+      transform-box: view-box;
+    }
+
+    :global(html[data-flow='down']) .partnership__flow :global(circle.sw-dot) {
+      fill: #ffffff;
+      transform: none;
+    }
+
+    :global(html[data-flow='down']) .partnership__flow :global(path.is-dead) {
+      stroke: rgba(158, 237, 230, 0.22);
+      stroke-dasharray: none;
+      filter: none;
+    }
+
+    :global(html.md:not(.md-reduce)[data-flow='down']) .partnership:not(.m-in) .partnership__flow :global(:is(.sw-blade, .sw-dot, .is-dead)) {
+      opacity: 0;
+    }
+
+    :global(html.md[data-flow='down']) .partnership__flow :global(:is(.sw-blade, .sw-dot, .is-dead)) {
+      transition: opacity 400ms ease 3.25s;
+    }
+
+    :global(html.md:not(.md-reduce)[data-flow='down']) .partnership .partnership__flow :global(.sw-blade) {
+      transform: rotate(-40deg);
+    }
+
+    :global(html.md:not(.md-reduce)[data-flow='down']) .partnership.m-in .partnership__flow :global(.sw-blade) {
+      animation: sw-close 320ms cubic-bezier(0.6, 0, 0.8, 0.2) forwards;
+      animation-delay: calc(3.75s + var(--k, 0) * 0.5s);
+    }
+
+    :global(html.md:not(.md-reduce)[data-flow='down']) .partnership.m-in .partnership__flow :global(path.is-dead) {
+      animation: wire-live 500ms ease forwards;
+      animation-delay: calc(4.05s + var(--k, 0) * 0.5s);
+    }
+
+    /* Card boxes arrive with the bus; their words flash on when their switch closes. */
+    :global(html.md[data-flow='down']) .partnership__markets li {
+      transition-delay: 3.1s;
+    }
+
+    :global(html.md:not(.md-reduce)[data-flow='down']) .partnership:not(.m-in) .partnership__markets li {
+      transform: none;
+    }
+
+    :global(html.md:not(.md-reduce)[data-flow='down']) .partnership .partnership__markets a > span {
+      opacity: 0;
+    }
+
+    :global(html.md:not(.md-reduce)[data-flow='down']) .partnership.m-in .partnership__markets a > span {
+      animation: text-flash 700ms ease-out forwards;
+      animation-delay: calc(4.1s + var(--mi, 0) * 0.5s);
+    }
+
+    :global(html.md:not(.md-reduce)[data-flow='down']) .partnership.m-in .partnership__markets a {
+      animation: energize 1.6s ease-out both;
+      animation-delay: calc(4.05s + var(--mi, 0) * 0.5s);
+    }
+
+    @keyframes sw-close {
+      to {
+        transform: rotate(0deg);
+        stroke: var(--aqua-200);
+      }
+    }
+
+    @keyframes wire-live {
+      to {
+        stroke: var(--aqua-400);
+        filter: drop-shadow(0 0 4px rgba(63, 207, 196, 0.85));
+      }
+    }
+
+    @keyframes text-flash {
+      0% {
+        opacity: 0;
+      }
+
+      25% {
+        opacity: 1;
+        text-shadow:
+          0 0 10px rgba(158, 237, 230, 0.95),
+          0 0 22px rgba(63, 207, 196, 0.8);
+      }
+
+      100% {
+        opacity: 1;
+        text-shadow: none;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html[data-flow='down']) .partnership__flow :global(.sw-blade) {
+      transform: none !important;
     }
   }
 </style>
