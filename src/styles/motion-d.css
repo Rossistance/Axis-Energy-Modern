@@ -501,14 +501,14 @@ html.md body {
 
 html.md .band-alt,
 html.md .band-light {
-  background: rgba(233, 242, 246, 0.7);
+  background: var(--d-band);
 }
 
 
 /* Round 10 note: a larger, softer light follows the cursor through the light sections, on a
    slightly deeper tinted base so it reads clearly. */
 html.md body {
-  background-color: #ecf4f5;
+  background-color: var(--d-base);
 }
 
 html.md body::after {

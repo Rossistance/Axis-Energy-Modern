@@ -395,3 +395,19 @@ if (!reduce && finePointer) {
   );
   document.addEventListener('pointerleave', () => root.style.setProperty('--glow-on', '0'));
 }
+
+
+/* ---------- Inner page headers: the fade stops just past the copy (framework round 1) ---------- */
+document.querySelectorAll<HTMLElement>('.page-hero').forEach((hero) => {
+  const copy = hero.querySelector<HTMLElement>('.page-hero__copy');
+  if (!copy) return;
+  const set = () => {
+    const h1 = copy.querySelector('h1');
+    const lead = copy.querySelector('.lead');
+    const right = Math.max(...[h1, lead].filter(Boolean).map((el) => (el as HTMLElement).getBoundingClientRect().right));
+    hero.style.setProperty('--copy-end', `${Math.round(right - hero.getBoundingClientRect().left)}px`);
+  };
+  set();
+  window.addEventListener('resize', set);
+  document.fonts?.ready.then(set);
+});

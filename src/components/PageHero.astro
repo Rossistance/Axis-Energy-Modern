@@ -42,6 +42,7 @@ const widths = photo
       'page-hero--soft': photo && photo.src.width < SHARP_WIDTH,
       'page-hero--narrow': narrow,
       'page-hero--tagged': showTag,
+      'page-hero--long': title.length > 32,
     },
   ]}
   aria-labelledby="page-title"
@@ -61,7 +62,11 @@ const widths = photo
     </div>
   )}
   <div class:list={['container', { 'container--narrow': narrow }, 'page-hero__inner']}>
-    {crumbs && <Breadcrumbs items={crumbs} />}
+    {crumbs && (
+      <div class="page-hero__crumbs">
+        <Breadcrumbs items={crumbs} />
+      </div>
+    )}
     <div class:list={['page-hero__body', { 'page-hero__body--media': hasMedia }]}>
       {hasMedia && <slot name="media" />}
       <div class="page-hero__copy">
@@ -277,5 +282,82 @@ const widths = photo
   @keyframes ph-rise {
     from { opacity: 0; transform: translateY(24px); }
     to { opacity: 1; transform: none; }
+  }
+
+  /* ---------- Framework round 1 (docs/DESIGN.md): inner page header ----------
+     The photo stays open: the navy fade is measured to where the copy ends (set by script)
+     with a soft uneven edge; the title sits on one line; the lead wraps short; breadcrumbs sit
+     on a small dark-glass pill. Phones keep the full-cover scrim. */
+  .page-hero__crumbs {
+    display: flex;
+  }
+
+  @media (min-width: 900px) {
+    .page-hero::before {
+      background:
+        radial-gradient(
+          ellipse calc(var(--copy-end, 55vw) * 0.75) 70% at 0% 40%,
+          rgba(var(--d-scrim), 0.5),
+          transparent 100%
+        ),
+        linear-gradient(
+          90deg,
+          rgba(var(--d-scrim), 0.95) 0,
+          rgba(var(--d-scrim), 0.9) calc(var(--copy-end, 55vw) - 220px),
+          rgba(var(--d-scrim), 0.6) calc(var(--copy-end, 55vw) - 40px),
+          rgba(var(--d-scrim), 0.15) calc(var(--copy-end, 55vw) + 90px),
+          rgba(var(--d-scrim), 0) calc(var(--copy-end, 55vw) + 200px)
+        ),
+        linear-gradient(0deg, rgba(var(--d-scrim), 0.35), transparent 40%);
+    }
+
+    .page-hero--narrow::before {
+      background: linear-gradient(180deg, rgba(var(--d-scrim), 0.86), rgba(var(--d-scrim), 0.9));
+    }
+
+    .page-hero__copy {
+      max-width: none;
+    }
+
+    .page-hero__copy h1 {
+      max-width: none;
+      white-space: nowrap;
+      font-size: clamp(2rem, 1rem + 2.4vw, 3.2rem);
+      line-height: 1.04;
+    }
+
+    .page-hero__copy .lead {
+      max-width: 34rem;
+    }
+
+    .page-hero__crumbs :global(nav) {
+      padding: 0.25rem 0.8rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: var(--r-pill);
+      background: var(--d-glass-dark-bg);
+      -webkit-backdrop-filter: var(--d-glass-dark-blur);
+      backdrop-filter: var(--d-glass-dark-blur);
+      box-shadow: var(--d-glass-dark-edge);
+    }
+
+    .page-hero__crumbs {
+      margin-bottom: 0.9rem;
+    }
+  }
+
+  @media (min-width: 900px) and (max-width: 1199px) {
+    .page-hero__copy h1 {
+      white-space: normal;
+      max-width: 22ch;
+    }
+  }
+
+  /* Long titles wrap to two balanced lines so the photo stays open. */
+  @media (min-width: 900px) {
+    .page-hero--long .page-hero__copy h1 {
+      white-space: normal;
+      max-width: 20ch;
+      text-wrap: balance;
+    }
   }
 </style>
