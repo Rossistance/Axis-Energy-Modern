@@ -492,3 +492,14 @@ html.md,
 html.md body {
   overflow-x: clip;
 }
+
+/* Round 5 note 6: the light sections sit on a faint aqua off-white instead of pure white, so
+   the blue light reads as light and white cards lift off the page. */
+html.md body {
+  background-color: #f2f8f8;
+}
+
+html.md .band-alt,
+html.md .band-light {
+  background: rgba(233, 242, 246, 0.7);
+}

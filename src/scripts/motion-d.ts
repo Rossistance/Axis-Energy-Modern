@@ -324,7 +324,18 @@ document.addEventListener('click', (e) => {
 /* ---------- Logo and header shimmer, once on page open ---------- */
 {
   const logo = document.querySelector<HTMLImageElement>('.brand__logo');
-  if (logo && !reduce) {
+  // Only on the home page, the first time in a visit or on a reload (Ross, round 5).
+  const isHome = /^\/(d\/)?(index\.html)?$/.test(window.location.pathname) || document.getElementById('hero-title') !== null;
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  let seen = false;
+  try {
+    seen = sessionStorage.getItem('axis-shimmer') === '1';
+    sessionStorage.setItem('axis-shimmer', '1');
+  } catch {
+    /* storage blocked: treat as first visit */
+  }
+  const show = isHome && (!seen || nav?.type === 'reload');
+  if (logo && !reduce && show) {
     const start = () => {
       document.querySelector<HTMLElement>('.brand')?.style.setProperty('--logo-mask', `url("${logo.currentSrc || logo.src}")`);
       root.classList.add('md-shimmer');
