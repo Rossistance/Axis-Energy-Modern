@@ -52,7 +52,8 @@ const {
     <script is:inline>
       document.documentElement.classList.add('js', 'md');
       document.documentElement.dataset.flow = 'down';
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('md-reduce');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+        document.documentElement.classList.add('md-reduce');
     </script>
   </head>
   <body class={bodyClass}>

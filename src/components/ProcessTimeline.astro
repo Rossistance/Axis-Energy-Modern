@@ -6,7 +6,14 @@ interface Props {
 const { steps } = Astro.props;
 ---
 
-<ol class="timeline" data-reveal-group data-scrub data-scrub-start="0.72" data-scrub-end="0.62" style={`--n: ${steps.length}`}>
+<ol
+  class="timeline"
+  data-reveal-group
+  data-scrub
+  data-scrub-start="0.72"
+  data-scrub-end="0.62"
+  style={`--n: ${steps.length}`}
+>
   {steps.map((step, i) => (
     <li class="timeline__step" style={`--k: ${i}`}>
       <span class="timeline__num" aria-hidden="true">
@@ -117,7 +124,8 @@ const { steps } = Astro.props;
   @media (min-width: 900px) {
     .timeline__step {
       --lit: clamp(0, calc(var(--p, 1) * var(--n) - var(--k)), 1);
-      box-shadow: 0 0 0 1px rgba(0, 135, 82, calc(var(--lit) * 0.9)),
+      box-shadow:
+        0 0 0 1px rgba(0, 135, 82, calc(var(--lit) * 0.9)),
         0 18px 40px -26px rgba(0, 135, 82, calc(var(--lit) * 0.9));
       transition: box-shadow 300ms ease;
     }
@@ -149,7 +157,10 @@ const { steps } = Astro.props;
     .timeline__step {
       --close: clamp(0, calc((var(--p, 1) * var(--n) - var(--k) - 1 + 0.25) * 5), 1);
       background:
-        linear-gradient(rgba(63, 207, 196, calc(var(--lit) * 0.07)), rgba(63, 207, 196, calc(var(--lit) * 0.07))),
+        linear-gradient(
+          rgba(63, 207, 196, calc(var(--lit) * 0.07)),
+          rgba(63, 207, 196, calc(var(--lit) * 0.07))
+        ),
         var(--surface);
     }
 

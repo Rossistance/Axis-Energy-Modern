@@ -136,6 +136,8 @@ for (const [width, layout] of [
     await page.goto('why-axis/');
     const graphic = page.locator('.safety-partners');
     await graphic.scrollIntoViewIfNeeded();
+    // The logos arrive one after another (framework stagger); measure once they have landed.
+    await page.waitForTimeout(1800);
     const box = (await graphic.boundingBox())!;
     const items = page.locator('.safety-partners__logos li');
     const boxes = [];

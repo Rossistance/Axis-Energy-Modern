@@ -65,9 +65,8 @@ test('previous, next and dot buttons change the photo and the slideshow keeps pl
   await carousel(page).locator('[data-next]').click();
   await expect(activeSlide(page)).toHaveAttribute('aria-label', /^2 of /);
   await expect(carousel(page).locator('[data-slide]').first()).toHaveAttribute('inert', '');
-  // Paused only while the pointer is over the carousel; it plays again once it leaves.
-  await expect(carousel(page)).toHaveAttribute('data-state', 'paused');
-  await page.mouse.move(0, 0);
+  // The slideshow keeps playing over the photo and its controls (Ross, 2026-12-03); it pauses
+  // only on a project link.
   await expect(carousel(page)).toHaveAttribute('data-state', 'playing');
 
   await carousel(page).locator('[data-prev]').click();
@@ -92,7 +91,7 @@ test('there is no visible pause button, only the arrows and dots', async ({ page
   expect(box.width).toBeLessThanOrEqual(1);
 });
 
-test('slideshow advances on its own; hovering pauses it and leaving resumes it', async ({
+test('slideshow advances on its own; hovering the project link pauses it and leaving resumes it', async ({
   page,
 }) => {
   await page.clock.install();
@@ -102,7 +101,13 @@ test('slideshow advances on its own; hovering pauses it and leaving resumes it',
   await page.clock.runFor(6500);
   await expect(activeSlide(page)).toHaveAttribute('aria-label', /^2 of /);
 
-  await carousel(page).locator('[data-viewport]').hover();
+  // Over the photo (right of the copy): the slideshow keeps playing.
+  const vp = (await carousel(page).locator('[data-viewport]').boundingBox())!;
+  await page.mouse.move(vp.x + vp.width * 0.8, vp.y + vp.height * 0.4);
+  await expect(carousel(page)).toHaveAttribute('data-state', 'playing');
+  // Let the new caption finish rising (CSS time, not the test clock) before pointing at it.
+  await page.waitForTimeout(1700);
+  await activeSlide(page).locator('.carousel__title').hover();
   await expect(carousel(page)).toHaveAttribute('data-state', 'paused');
   await page.clock.runFor(13000);
   await expect(activeSlide(page)).toHaveAttribute('aria-label', /^2 of /);

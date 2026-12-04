@@ -1,3 +1,5 @@
+> **2026-12-04 — prototype D merged for review (Ross).** Site-wide redesign of layout and motion from the 2026-12-03 sprint, copy unchanged: full-photo home hero with the one-line diagram and highlight pills, interactive globe map with pin cards, liquid-glass header, inner page headers with fades sized to the copy, scroll-driven process circuit on service pages, rolling figures, tilting cards, form focus states. The preview warning bar is removed from every page. The "One contract. One company answering for the whole project." line now titles the services in the home diagram. Rules: `docs/DESIGN.md`. **For Josh's and Ross's notes.**
+
 # Content review — for the Axis team session
 
 Use this page-by-page walk-through in the brainstorm. Each section lists what the preview shows, where the copy came from, and the **decisions needed**. Preview: https://rossistance.github.io/Axis-Energy-Modern/

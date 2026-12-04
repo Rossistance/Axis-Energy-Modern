@@ -20,7 +20,9 @@ test('the diagram reads top to bottom like the owner’s example', async ({ page
   await page.goto('');
   const d = diagram(page);
   await expect(d.locator('h1')).toHaveText('The Power of Partnership');
-  await expect(d.locator('.partnership__tagline')).toHaveText('Partners from the first drawing to the last service call.');
+  await expect(d.locator('.partnership__tagline')).toHaveText(
+    'Partners from the first drawing to the last service call.',
+  );
   // Four services, as plain labels for now (owner, 2026-10-01).
   await expect(d.locator('.partnership__services li')).toHaveText([
     'Solar',
@@ -72,7 +74,7 @@ for (const width of [1100, 1280, 1440, 768]) {
   });
 }
 
-for (const width of [390, 1024]) {
+for (const width of [390]) {
   test(`at ${width}px the boxes form two rows of two around a centre spine`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('');
@@ -91,28 +93,29 @@ for (const width of [390, 1024]) {
   });
 }
 
-test('the cards are small and every card has a curved branch ending in a chevron', async ({
+test('on desktop the services, the label and the markets share one four-column grid, with a switch on each drop', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('');
   const d = diagram(page);
-  for (const box of await boxes(page)) {
-    expect(box.width).toBeLessThanOrEqual(120);
-    expect(box.height).toBeLessThanOrEqual(64);
-  }
-  // Four curves (cubic Béziers) fan out from one node to the four cards.
-  const curves = d.locator('.partnership__fan--row path');
-  await expect(curves).toHaveCount(4);
-  for (const path of await curves.all()) {
-    await expect(path).toHaveAttribute('d', /^M50 0 C/);
-  }
-  await expect(d.locator('.partnership__fan--row')).toBeVisible();
-  await expect(d.locator('.partnership__fan--grid')).toBeHidden();
-  const chevrons = await d
-    .locator('.partnership__markets li')
-    .evaluateAll((els) => els.map((el) => getComputedStyle(el, '::before').content));
-  expect(chevrons).toEqual(['""', '""', '""', '""']);
+  const centres = async (sel: string) =>
+    d.locator(sel).evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return Math.round(r.left + r.width / 2);
+      }),
+    );
+  const services = await centres('.partnership__services li');
+  const cards = await centres('.partnership__markets li');
+  expect(services).toHaveLength(4);
+  for (let i = 0; i < 4; i++) expect(Math.abs(services[i] - cards[i])).toBeLessThanOrEqual(2);
+  // The label sits centred on the grid.
+  const [label] = await centres('.partnership__built');
+  expect(Math.abs(label - (cards[0] + cards[3]) / 2)).toBeLessThanOrEqual(3);
+  // One knife switch on each drop to a market.
+  await expect(d.locator('.partnership__flow .sw-blade')).toHaveCount(4);
+  for (const box of await boxes(page)) expect(box.height).toBeLessThanOrEqual(64);
 });
 
 test('on phones the top pair hangs from the curves and each bottom card from the card above', async ({

@@ -48,7 +48,12 @@ const widths = photo
   aria-labelledby="page-title"
 >
   {photo && (
-    <div class="page-hero__photo" aria-hidden="true" style={`--pos: ${photo.position ?? 'center'}`} data-parallax="0.32">
+    <div
+      class="page-hero__photo"
+      aria-hidden="true"
+      style={`--pos: ${photo.position ?? 'center'}`}
+      data-parallax="0.32"
+    >
       <Picture
         src={photo.src}
         alt=""
@@ -260,28 +265,50 @@ const widths = photo
       animation: ph-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
-    :global(html.md) .page-hero__copy .eyebrow { animation-delay: 0.15s; }
-    :global(html.md) .page-hero__copy .lead { animation-delay: 0.7s; }
+    :global(html.md) .page-hero__copy .eyebrow {
+      animation-delay: 0.15s;
+    }
+    :global(html.md) .page-hero__copy .lead {
+      animation-delay: 0.7s;
+    }
   }
 
   @keyframes ph-wipe {
-    from { clip-path: inset(0 0 0 100%); }
-    to { clip-path: inset(0); }
+    from {
+      clip-path: inset(0 0 0 100%);
+    }
+    to {
+      clip-path: inset(0);
+    }
   }
 
   @keyframes ph-settle {
-    from { transform: scale(1.18); }
-    to { transform: scale(1.04); }
+    from {
+      transform: scale(1.18);
+    }
+    to {
+      transform: scale(1.04);
+    }
   }
 
   @keyframes ph-rule {
-    from { transform: scaleX(0); }
-    to { transform: scaleX(1); }
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
   }
 
   @keyframes ph-rise {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   /* ---------- Framework round 1 (docs/DESIGN.md): inner page header ----------

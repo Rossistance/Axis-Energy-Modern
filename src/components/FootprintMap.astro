@@ -79,7 +79,8 @@ const FIPS: Record<string, string> = { NC: '37', SC: '45', GA: '13', VA: '51', A
 const omFips = new Set(omStates.map((s) => FIPS[s]).filter(Boolean));
 const pre = presimplify(statesTopo as any);
 const simple = simplify(pre, quantile(pre, 0.08));
-const round = (c: any): any => (typeof c[0] === 'number' ? [+c[0].toFixed(2), +c[1].toFixed(2)] : c.map(round));
+const round = (c: any): any =>
+  typeof c[0] === 'number' ? [+c[0].toFixed(2), +c[1].toFixed(2)] : c.map(round);
 // Interactive pins for the globe (Ross 2026-12-03): one per town, with the town, its status
 // and any published project there (name, figure, year and a link to its page).
 const published = await getPublishedProjects();
@@ -93,7 +94,14 @@ type GlobePin = {
   projects: { title: string; href: string; figure: string | null; year?: number; type: string }[];
 };
 const globePins: GlobePin[] = [];
-const addPin = (t: { lon: number; lat: number; town: string; state: string; om: boolean; heritage?: boolean }) => {
+const addPin = (t: {
+  lon: number;
+  lat: number;
+  town: string;
+  state: string;
+  om: boolean;
+  heritage?: boolean;
+}) => {
   const near = globePins.find((g) => Math.hypot(g.lon - t.lon, g.lat - t.lat) < 0.12);
   if (near) {
     near.om ||= t.om;
@@ -102,14 +110,24 @@ const addPin = (t: { lon: number; lat: number; town: string; state: string; om: 
   globePins.push({ ...t, heritage: !!t.heritage, projects: [] });
 };
 omTowns.forEach((t) => addPin({ ...t, om: true }));
-completedTowns.filter((t) => showHeritageTowns || !t.heritage).forEach((t) => addPin({ ...t, om: false }));
+completedTowns
+  .filter((t) => showHeritageTowns || !t.heritage)
+  .forEach((t) => addPin({ ...t, om: false }));
 for (const proj of published) {
   const c = proj.data.coordinates;
   if (!c) continue;
-  addPin({ lon: c.lon, lat: c.lat, town: proj.data.city ?? stateName(proj.data.state), state: proj.data.state, om: false });
+  addPin({
+    lon: c.lon,
+    lat: c.lat,
+    town: proj.data.city ?? stateName(proj.data.state),
+    state: proj.data.state,
+    om: false,
+  });
   const pin = globePins
     .filter((g) => g.state === proj.data.state)
-    .sort((a, b) => Math.hypot(a.lon - c.lon, a.lat - c.lat) - Math.hypot(b.lon - c.lon, b.lat - c.lat))[0];
+    .sort(
+      (a, b) => Math.hypot(a.lon - c.lon, a.lat - c.lat) - Math.hypot(b.lon - c.lon, b.lat - c.lat),
+    )[0];
   if (pin && Math.hypot(pin.lon - c.lon, pin.lat - c.lat) < 0.3) {
     pin.heritage = false;
     pin.projects.push({
@@ -122,13 +140,24 @@ for (const proj of published) {
   }
 }
 const hqLonLat: [number, number] = [company.address.geo.lng, company.address.geo.lat];
-const globePinsFiltered = globePins.filter((g) => Math.hypot(g.lon - hqLonLat[0], g.lat - hqLonLat[1]) > 0.08);
+const globePinsFiltered = globePins.filter(
+  (g) => Math.hypot(g.lon - hqLonLat[0], g.lat - hqLonLat[1]) > 0.08,
+);
 
 // Outlines for the light beams: the lower 48 as one shape, and the O&M states as one shape.
 const stateGeoms = (simple as any).objects.states.geometries as any[];
-const lower48 = stateGeoms.filter((g) => !['02', '15', '72', '78', '60', '66', '69'].includes(String(g.id)));
+const lower48 = stateGeoms.filter(
+  (g) => !['02', '15', '72', '78', '60', '66', '69'].includes(String(g.id)),
+);
 const nationOutline = round((merge(simple as any, lower48) as any).coordinates);
-const omOutline = round((merge(simple as any, lower48.filter((g) => omFips.has(String(g.id)))) as any).coordinates);
+const omOutline = round(
+  (
+    merge(
+      simple as any,
+      lower48.filter((g) => omFips.has(String(g.id))),
+    ) as any
+  ).coordinates,
+);
 
 const globeData = JSON.stringify({
   nation: { type: 'MultiPolygon', coordinates: nationOutline },
@@ -137,7 +166,10 @@ const globeData = JSON.stringify({
   hq: [company.address.geo.lng, company.address.geo.lat],
   states: (feature(simple, (simple as any).objects.states) as any).features
     .filter((f: any) => !['02', '15', '72', '78', '60', '66', '69'].includes(String(f.id)))
-    .map((f: any) => ({ om: omFips.has(String(f.id)), g: { type: f.geometry.type, coordinates: round(f.geometry.coordinates) } })),
+    .map((f: any) => ({
+      om: omFips.has(String(f.id)),
+      g: { type: f.geometry.type, coordinates: round(f.geometry.coordinates) },
+    })),
 });
 // Callout for the headquarters pin, set in the Atlantic south-east of North Carolina.
 const label = { x: 850, y: 404 };
@@ -156,8 +188,16 @@ const label = { x: 850, y: 404 };
     <div class="footprint__body">
       <figure class="footprint__figure">
         <canvas class="footprint__globe" aria-hidden="true"></canvas>
-        <div class="globe-pins" role="group" aria-label="Project locations: select a pin for details"></div>
-        <div class="globe-hq" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div
+          class="globe-pins"
+          role="group"
+          aria-label="Project locations: select a pin for details"
+        ></div>
+        <div class="globe-hq" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
         <script type="application/json" class="footprint__globe-data" set:html={globeData} />
         <svg
           class="footprint__map"
@@ -275,9 +315,14 @@ const label = { x: 850, y: 404 };
         </svg>
       </figure>
 
-      <svg class="globe-link" aria-hidden="true" focusable="false"><path /><circle r="4" /></svg>
+      <svg class="globe-link" aria-hidden="true" focusable="false">
+        <path />
+        <circle r="4" />
+      </svg>
       <aside class="globe-card" hidden aria-live="polite">
-        <button type="button" class="globe-card__close" aria-label="Close project details">×</button>
+        <button type="button" class="globe-card__close" aria-label="Close project details">
+          ×
+        </button>
         <div class="globe-card__body"></div>
       </aside>
       <ul class="footprint__legend" aria-label="Map key" data-m-stagger>
@@ -389,7 +434,8 @@ const label = { x: 850, y: 404 };
     const buttons = pins.map((pin, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'globe-pin' + (pin.om ? ' is-om' : '') + (pin.projects.length ? ' has-project' : '');
+      b.className =
+        'globe-pin' + (pin.om ? ' is-om' : '') + (pin.projects.length ? ' has-project' : '');
       b.style.setProperty('--i', String(i % 40));
       const status = pin.om ? 'active O&M contract' : 'project we have built';
       b.setAttribute('aria-label', `${pin.town}, ${pin.state}: ${status}`);
@@ -402,7 +448,10 @@ const label = { x: 850, y: 404 };
         buttons.forEach((other, j) => {
           if (other.hidden) return;
           const r = other.getBoundingClientRect();
-          const d = Math.hypot(r.left + r.width / 2 - me.clientX, r.top + r.height / 2 - me.clientY);
+          const d = Math.hypot(
+            r.left + r.width / 2 - me.clientX,
+            r.top + r.height / 2 - me.clientY,
+          );
           if (d < bestD) {
             bestD = d;
             best = j;
@@ -449,8 +498,14 @@ const label = { x: 850, y: 404 };
         cam.lon += (tl - cam.lon) * 0.14;
         cam.lat += (tt - cam.lat) * 0.14;
         cam.z += (tz - cam.z) * 0.14;
-        const moving = Math.abs(tl - cam.lon) + Math.abs(tt - cam.lat) > 0.01 || Math.abs(tz - cam.z) > 0.005;
-        if (moving && !camRaf) camRaf = requestAnimationFrame(() => { camRaf = 0; render(); placeCard(); });
+        const moving =
+          Math.abs(tl - cam.lon) + Math.abs(tt - cam.lat) > 0.01 || Math.abs(tz - cam.z) > 0.005;
+        if (moving && !camRaf)
+          camRaf = requestAnimationFrame(() => {
+            camRaf = 0;
+            render();
+            placeCard();
+          });
         lon = cam.lon;
         lat = cam.lat;
         k *= cam.z;
@@ -474,7 +529,10 @@ const label = { x: 850, y: 404 };
 
     const render = () => {
       const v = view();
-      proj.translate([w / 2, h / 2]).scale(v.k).rotate([-v.lon, -v.lat]);
+      proj
+        .translate([w / 2, h / 2])
+        .scale(v.k)
+        .rotate([-v.lon, -v.lat]);
       section.classList.toggle('is-landed', landed);
       figure.classList.toggle('is-focus', v.f > 0.5);
       pinLayer.classList.toggle('is-in', p > 0.14);
@@ -540,7 +598,11 @@ const label = { x: 850, y: 404 };
         path(shape);
         ctx.stroke();
         ctx.restore();
-        if (!beamRaf) beamRaf = requestAnimationFrame(() => { beamRaf = 0; render(); });
+        if (!beamRaf)
+          beamRaf = requestAnimationFrame(() => {
+            beamRaf = 0;
+            render();
+          });
       }
 
       const center: [number, number] = [v.lon, v.lat];
@@ -549,7 +611,8 @@ const label = { x: 850, y: 404 };
         const xy = proj([pin.lon, pin.lat]);
         const visible = xy && geoDistance([pin.lon, pin.lat], center) < Math.PI / 2 - 0.05;
         b.hidden = !visible;
-        if (visible && xy) b.style.transform = `translate(${xy[0].toFixed(1)}px, ${xy[1].toFixed(1)}px)`;
+        if (visible && xy)
+          b.style.transform = `translate(${xy[0].toFixed(1)}px, ${xy[1].toFixed(1)}px)`;
       });
       const hq = proj(data.hq);
       hqEl.style.opacity = hq ? '1' : '0';
@@ -644,7 +707,10 @@ const label = { x: 850, y: 404 };
       }
       const mx = wide() ? (x1 + x2) / 2 : x1;
       const my = wide() ? y1 : (y1 + y2) / 2;
-      linkPath.setAttribute('d', `M${x1} ${y1} C ${mx} ${my} ${wide() ? mx : x2} ${y2} ${x2} ${y2}`);
+      linkPath.setAttribute(
+        'd',
+        `M${x1} ${y1} C ${mx} ${my} ${wide() ? mx : x2} ${y2} ${x2} ${y2}`,
+      );
       linkDot.setAttribute('cx', String(x1));
       linkDot.setAttribute('cy', String(y1));
     }
@@ -665,7 +731,10 @@ const label = { x: 850, y: 404 };
     figure.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       const deg = 180 / Math.PI / proj.scale();
-      drag = [dragging.d[0] - (e.clientX - dragging.x) * deg, dragging.d[1] + (e.clientY - dragging.y) * deg];
+      drag = [
+        dragging.d[0] - (e.clientX - dragging.x) * deg,
+        dragging.d[1] + (e.clientY - dragging.y) * deg,
+      ];
       const v = view();
       // Keep the offset itself inside the bounds so it never builds up past the edge.
       drag[0] = clamp(v.lon, LON[0], LON[1]) - (v.lon - drag[0]);
@@ -681,7 +750,8 @@ const label = { x: 850, y: 404 };
       dragging = null;
       figure.classList.remove('is-dragging');
       // A click on the globe away from any pin clicks out of a zoomed pin.
-      if (wasDragging && moved < 4 && e && !(e.target as HTMLElement).closest('.globe-pin')) close();
+      if (wasDragging && moved < 4 && e && !(e.target as HTMLElement).closest('.globe-pin'))
+        close();
       moved = 0;
     };
 
@@ -705,7 +775,9 @@ const label = { x: 850, y: 404 };
           .filter(({ b }) => {
             if (b.hidden) return false;
             const r = b.getBoundingClientRect();
-            return Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY) < 46;
+            return (
+              Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY) < 46
+            );
           });
         if (near.length < 3) return;
         const lon = near.reduce((t, n) => t + pins[n.i].lon, 0) / near.length;
@@ -794,8 +866,12 @@ const label = { x: 850, y: 404 };
 
     // The map key shows the globe's smaller pins.
     const keys = section.querySelectorAll<SVGSVGElement>('.footprint__key-pin');
-    if (keys[0]) keys[0].innerHTML = '<circle cx="0" cy="-9" r="5" fill="#fff" stroke="#0b2440" stroke-opacity="0.65" stroke-width="1.5"></circle>';
-    if (keys[1]) keys[1].innerHTML = '<circle cx="0" cy="-9" r="5.5" fill="#003e78" stroke="#fff" stroke-width="1.5"></circle><circle cx="0" cy="-9" r="1.8" fill="#fff"></circle>';
+    if (keys[0])
+      keys[0].innerHTML =
+        '<circle cx="0" cy="-9" r="5" fill="#fff" stroke="#0b2440" stroke-opacity="0.65" stroke-width="1.5"></circle>';
+    if (keys[1])
+      keys[1].innerHTML =
+        '<circle cx="0" cy="-9" r="5.5" fill="#003e78" stroke="#fff" stroke-width="1.5"></circle><circle cx="0" cy="-9" r="1.8" fill="#fff"></circle>';
 
     size();
     section.classList.add('is-flying');
@@ -1203,8 +1279,14 @@ const label = { x: 850, y: 404 };
   }
 
   @keyframes pin-pop {
-    from { opacity: 0; scale: 0.2; }
-    to { opacity: 1; scale: 1; }
+    from {
+      opacity: 0;
+      scale: 0.2;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
   }
 
   /* Headquarters: a larger navy pin with rings that keep expanding, above every other pin. */
@@ -1244,8 +1326,14 @@ const label = { x: 850, y: 404 };
   }
 
   @keyframes hq-ring {
-    from { transform: scale(1); opacity: 0.9; }
-    to { transform: scale(4.2); opacity: 0; }
+    from {
+      transform: scale(1);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(4.2);
+      opacity: 0;
+    }
   }
 
   /* The line drawn from the selected pin to its card. */
@@ -1271,7 +1359,9 @@ const label = { x: 850, y: 404 };
   }
 
   @keyframes link-draw {
-    to { stroke-dashoffset: 0; }
+    to {
+      stroke-dashoffset: 0;
+    }
   }
 
   /* The map key lights up in step with the globe: the portfolio rows while it lands on the
@@ -1400,7 +1490,9 @@ const label = { x: 850, y: 404 };
   }
 
   .footprint[data-phase='portfolio'] .footprint__legend li:not(:nth-child(3), :nth-child(4)),
-  .footprint[data-phase='om'] .footprint__legend li:not(:nth-child(1), :nth-child(2), :nth-child(5)) {
+  .footprint[data-phase='om']
+    .footprint__legend
+    li:not(:nth-child(1), :nth-child(2), :nth-child(5)) {
     opacity: 0.45;
   }
 
@@ -1411,8 +1503,13 @@ const label = { x: 850, y: 404 };
   }
 
   @keyframes pin-pulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.45); }
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.45);
+    }
   }
 
   /* The details card, beside the map on desktop and under it on phones. */
@@ -1434,8 +1531,14 @@ const label = { x: 850, y: 404 };
   }
 
   @keyframes card-in {
-    from { opacity: 0; transform: translateX(-14px); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: translateX(-14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   .globe-card__close {

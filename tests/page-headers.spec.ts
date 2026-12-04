@@ -25,13 +25,18 @@ test('on desktop every inner page header is the same height as the Services head
   await page.goto('services/');
   const reference = await headerHeight(page);
   expect(reference).toBeGreaterThan(0);
-  expect(reference, 'no taller than the Services header of the review').toBeLessThanOrEqual(310);
+  // Framework round 1 (Ross, 2026-12-04): one-line titles in a taller header; titles longer
+  // than 32 characters wrap to balanced lines and may make their header taller.
+  expect(reference, 'no taller than the framework header').toBeLessThanOrEqual(390);
   for (const path of inner) {
     await page.goto(path);
     const height = await headerHeight(page);
-    expect
-      .soft(Math.abs(height - reference), `${path} header is ${height}px`)
-      .toBeLessThanOrEqual(1);
+    const long = await page.evaluate(() => document.querySelector('.page-hero--long') !== null);
+    if (long) expect.soft(height, `${path} header is ${height}px`).toBeLessThanOrEqual(480);
+    else
+      expect
+        .soft(Math.abs(height - reference), `${path} header is ${height}px`)
+        .toBeLessThanOrEqual(1);
   }
 });
 

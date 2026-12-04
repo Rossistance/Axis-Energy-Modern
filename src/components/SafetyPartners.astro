@@ -28,8 +28,19 @@ const partners: Partner[] = [
 const width = (p: Partner) => Math.round((p.logo.width / p.logo.height) * p.height);
 ---
 
-<div class="safety-partners band-dark" role="group" aria-labelledby="safety-partners-title" data-glow>
-  <svg class="safety-partners__current" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+<div
+  class="safety-partners band-dark"
+  role="group"
+  aria-labelledby="safety-partners-title"
+  data-glow
+>
+  <svg
+    class="safety-partners__current"
+    viewBox="0 0 1200 400"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+    focusable="false"
+  >
     <path d="M-20 320 C 260 310 380 150 620 170 S 980 280 1220 120" />
     <path d="M-20 360 C 300 350 440 230 660 240 S 1000 340 1220 200" />
   </svg>
@@ -245,7 +256,11 @@ const width = (p: Partner) => Math.round((p.logo.width / p.logo.height) * p.heig
   }
 
   @keyframes sp-flow {
-    from { stroke-dashoffset: 1020; }
-    to { stroke-dashoffset: 0; }
+    from {
+      stroke-dashoffset: 1020;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
   }
 </style>

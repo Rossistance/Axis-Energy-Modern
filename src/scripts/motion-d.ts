@@ -32,13 +32,21 @@ document.querySelectorAll<HTMLElement>('[data-reveal-group]').forEach((el) => {
   el.setAttribute('data-m-stagger', '');
 });
 // O&M offerings read like the commitments: the one you are reading leads (framework templates).
-document.querySelectorAll<HTMLElement>('.om-offerings__list').forEach((el) => el.setAttribute('data-focus-list', ''));
+document
+  .querySelectorAll<HTMLElement>('.om-offerings__list')
+  .forEach((el) => el.setAttribute('data-focus-list', ''));
 // Link rows (404 suggestions) arrive one after another.
-document.querySelectorAll<HTMLElement>('.nf__links').forEach((el) => el.setAttribute('data-m-stagger', ''));
+document
+  .querySelectorAll<HTMLElement>('.nf__links')
+  .forEach((el) => el.setAttribute('data-m-stagger', ''));
 // Photos in content wipe open as they arrive (framework templates).
-document.querySelectorAll<HTMLElement>('main figure.photo-frame, main figure.photo, main .market-project__thumb').forEach((fig) => {
-  if (!fig.dataset.m && !fig.closest('[data-m], [data-m-stagger]')) fig.dataset.m = 'wipe';
-});
+document
+  .querySelectorAll<HTMLElement>(
+    'main figure.photo-frame, main figure.photo, main .market-project__thumb',
+  )
+  .forEach((fig) => {
+    if (!fig.dataset.m && !fig.closest('[data-m], [data-m-stagger]')) fig.dataset.m = 'wipe';
+  });
 
 /* ---------- Split headings into words that rise from a mask ---------- */
 const splitTargets = document.querySelectorAll<HTMLElement>(
@@ -69,16 +77,17 @@ document.querySelectorAll<HTMLElement>('[data-m-stagger]').forEach((group) => {
 function odometer(el: HTMLElement) {
   if (el.dataset.odo === 'done') return;
   const text = (el.textContent ?? '').trim();
-  el.setAttribute('aria-label', text);
-  el.innerHTML = Array.from(text)
-    .map((ch, i) => {
-      if (!/\d/.test(ch)) return `<span class="odo-ch" aria-hidden="true">${ch}</span>`;
-      const d = Number(ch);
-      // A column 0-9 plus a full extra turn so each digit visibly rolls.
-      const col = Array.from({ length: 20 }, (_, k) => `<span>${k % 10}</span>`).join('');
-      return `<span class="odo" aria-hidden="true" style="--d:${d + 10};--oi:${i}"><span class="odo-col">${col}</span></span>`;
-    })
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  // The figure's own words stay as text (read by screen readers, kept for copy checks); the
+  // rolling digits are drawn by CSS pseudo-elements, so they add no text of their own.
+  const roll = Array.from(text)
+    .map((ch, i) =>
+      /\d/.test(ch)
+        ? `<span class="odo" style="--d:${Number(ch) + 10};--oi:${i}"><span class="odo-col"></span></span>`
+        : `<span class="odo-ch" data-ch="${esc(ch)}"></span>`,
+    )
     .join('');
+  el.innerHTML = `<span class="odo-text">${esc(text)}</span><span class="odo-roll" aria-hidden="true">${roll}</span>`;
   el.dataset.odo = 'done';
 }
 const odoEls = document.querySelectorAll<HTMLElement>('[data-count], [data-odometer]');
@@ -253,7 +262,9 @@ if (finePointer && !reduce) {
 
 /* ---------- Cards get tilt and spotlight; project photos get a slow zoom ---------- */
 document
-  .querySelectorAll<HTMLElement>('.card--lift, a.card, .project-card, .team-card, .post-card, .offering-card')
+  .querySelectorAll<HTMLElement>(
+    '.card--lift, a.card, .project-card, .team-card, .post-card, .offering-card',
+  )
   .forEach((el) => {
     if (el.closest('form')) return;
     el.setAttribute('data-tilt', '');
@@ -269,7 +280,8 @@ if (header && !reduce) {
       const y = window.scrollY;
       const down = y > lastY + 4;
       const up = y < lastY - 4;
-      const busy = header.contains(document.activeElement) || header.querySelector('[aria-expanded="true"]');
+      const busy =
+        header.contains(document.activeElement) || header.querySelector('[aria-expanded="true"]');
       if (down && y > 480 && !busy) header.classList.add('is-tucked');
       else if (up || y < 200) header.classList.remove('is-tucked');
       root.classList.toggle('header-tucked', header.classList.contains('is-tucked'));
@@ -291,7 +303,9 @@ if (finePointer && !reduce) {
 }
 
 /* The home page's three "gaps we have closed" links tilt like cards. */
-document.querySelectorAll<HTMLElement>('.three-ps__projects a').forEach((a) => a.setAttribute('data-tilt', ''));
+document
+  .querySelectorAll<HTMLElement>('.three-ps__projects a')
+  .forEach((a) => a.setAttribute('data-tilt', ''));
 
 /* ---------- Light in the white space follows the pointer and the scroll ---------- */
 if (!reduce) {
@@ -326,7 +340,6 @@ if (!reduce) {
   window.addEventListener('scroll', () => requestAnimationFrame(setScroll), { passive: true });
 }
 
-
 /* ---------- The desktop hero fills the screen under the header ---------- */
 const setHeaderOffset = () => {
   const head = document.querySelector<HTMLElement>('[data-header]');
@@ -337,15 +350,19 @@ const setHeaderOffset = () => {
 setHeaderOffset();
 window.addEventListener('resize', setHeaderOffset);
 document.addEventListener('click', (e) => {
-  if ((e.target as HTMLElement).closest('.preview-ribbon button')) requestAnimationFrame(setHeaderOffset);
+  if ((e.target as HTMLElement).closest('.preview-ribbon button'))
+    requestAnimationFrame(setHeaderOffset);
 });
 
 /* ---------- Logo and header shimmer, once on page open ---------- */
 {
   const logo = document.querySelector<HTMLImageElement>('.brand__logo');
   // Only on the home page, the first time in a visit or on a reload (Ross, round 5).
-  const isHome = /^\/(d\/)?(index\.html)?$/.test(window.location.pathname) || document.getElementById('hero-title') !== null;
-  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  const isHome =
+    /^\/(d\/)?(index\.html)?$/.test(window.location.pathname) ||
+    document.getElementById('hero-title') !== null;
+  const nav = performance.getEntriesByType('navigation')[0] as
+    PerformanceNavigationTiming | undefined;
   let seen = false;
   try {
     seen = sessionStorage.getItem('axis-shimmer') === '1';
@@ -356,7 +373,9 @@ document.addEventListener('click', (e) => {
   const show = isHome && (!seen || nav?.type === 'reload');
   if (logo && !reduce && show) {
     const start = () => {
-      document.querySelector<HTMLElement>('.brand')?.style.setProperty('--logo-mask', `url("${logo.currentSrc || logo.src}")`);
+      document
+        .querySelector<HTMLElement>('.brand')
+        ?.style.setProperty('--logo-mask', `url("${logo.currentSrc || logo.src}")`);
       root.classList.add('md-shimmer');
       window.setTimeout(() => root.classList.remove('md-shimmer'), 4000);
     };
@@ -364,7 +383,6 @@ document.addEventListener('click', (e) => {
     else logo.addEventListener('load', start, { once: true });
   }
 }
-
 
 /* ---------- Hero fade stops just past the copy (round 5) ---------- */
 {
@@ -379,14 +397,16 @@ document.addEventListener('click', (e) => {
           .filter(Boolean)
           .map((el) => (el as HTMLElement).getBoundingClientRect().right),
       );
-      hero.style.setProperty('--copy-end', `${Math.round(right - hero.getBoundingClientRect().left)}px`);
+      hero.style.setProperty(
+        '--copy-end',
+        `${Math.round(right - hero.getBoundingClientRect().left)}px`,
+      );
     };
     set();
     window.addEventListener('resize', set);
     document.fonts?.ready.then(set);
   }
 }
-
 
 /* ---------- Cursor light (round 10): eased, follows the pointer in pixels ---------- */
 if (!reduce && finePointer) {
@@ -415,7 +435,6 @@ if (!reduce && finePointer) {
   document.addEventListener('pointerleave', () => root.style.setProperty('--glow-on', '0'));
 }
 
-
 /* ---------- Inner page headers: the fade stops just past the copy (framework round 1) ---------- */
 document.querySelectorAll<HTMLElement>('.page-hero').forEach((hero) => {
   const copy = hero.querySelector<HTMLElement>('.page-hero__copy');
@@ -423,14 +442,18 @@ document.querySelectorAll<HTMLElement>('.page-hero').forEach((hero) => {
   const set = () => {
     const h1 = copy.querySelector('h1');
     const lead = copy.querySelector('.lead');
-    const right = Math.max(...[h1, lead].filter(Boolean).map((el) => (el as HTMLElement).getBoundingClientRect().right));
-    hero.style.setProperty('--copy-end', `${Math.round(right - hero.getBoundingClientRect().left)}px`);
+    const right = Math.max(
+      ...[h1, lead].filter(Boolean).map((el) => (el as HTMLElement).getBoundingClientRect().right),
+    );
+    hero.style.setProperty(
+      '--copy-end',
+      `${Math.round(right - hero.getBoundingClientRect().left)}px`,
+    );
   };
   set();
   window.addEventListener('resize', set);
   document.fonts?.ready.then(set);
 });
-
 
 /* ---------- Templates (framework rounds 4-9) ---------- */
 // Cards that lead somewhere tilt like the home cards.
@@ -439,18 +462,20 @@ document.querySelectorAll<HTMLElement>('main .card').forEach((card) => {
   if (card.querySelector('a[href]') || card.matches('a[href]')) card.setAttribute('data-tilt', '');
 });
 // Project figures roll like the other figures (numbers only; text figures stay still).
-document.querySelectorAll<HTMLElement>('.figures__item:not(.figures__item--text) dd, .om-figures dd').forEach((dd) => {
-  if (/\d/.test(dd.textContent ?? '') && !reduce) {
-    dd.setAttribute('data-odometer', '');
-    odometer(dd);
-    new IntersectionObserver(
-      ([e], io) => {
-        if (e.isIntersecting) {
-          showSoon(dd);
-          io.disconnect();
-        }
-      },
-      { rootMargin: '0px 0px -15% 0px' },
-    ).observe(dd);
-  }
-});
+document
+  .querySelectorAll<HTMLElement>('.figures__item:not(.figures__item--text) dd, .om-figures dd')
+  .forEach((dd) => {
+    if (/\d/.test(dd.textContent ?? '') && !reduce) {
+      dd.setAttribute('data-odometer', '');
+      odometer(dd);
+      new IntersectionObserver(
+        ([e], io) => {
+          if (e.isIntersecting) {
+            showSoon(dd);
+            io.disconnect();
+          }
+        },
+        { rootMargin: '0px 0px -15% 0px' },
+      ).observe(dd);
+    }
+  });

@@ -36,6 +36,14 @@ Copy `.env.example` to `.env` to change the base path, switch preview/production
 | `tests/`                       | Playwright suites.                                                                                                    |
 | `designs/`                     | Earlier concept explorations (archive).                                                                               |
 
+## Design framework (prototype D, 2026-12-04)
+
+The site's look and motion follow `docs/DESIGN.md` (principles, tokens, motion vocabulary,
+components). Motion lives in `src/scripts/motion-d.ts` and `src/styles/motion-d.css` and is
+attached with data attributes (`data-m`, `data-m-stagger`, `data-scrub`, `data-focus-list`,
+`data-parallax`, `data-count`/`data-odometer`, `data-tilt`); every effect has a reduced-motion
+and no-JavaScript end state. Framework tokens (`--d-*`, `--m-*`) are in `src/styles/tokens.css`.
+
 ## Editing content
 
 **Company facts** (address, email, fax, hours, LinkedIn, states served): `src/data/company.ts`. No phone number is published: the one on the old website is Josh Butler's cell (owner, 2026-10-01). The owner asked on 2026-11-02 to list the business number with a response within 24 hours: set `phone` there once the business line is determined (not yet, 2026-11-20), and the contact band, the O&M page and the Axis Promise show it with a tap-to-call link. `responseTime` ("within 24 hours") is the one response promise used across the site, always worded as a response to the request ("We respond to every request within 24 hours"), never as time on site (Ross, 2026-11-20). Used by the header, footer, CTA band, contact page and structured data.

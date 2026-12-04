@@ -38,6 +38,13 @@ SITE_URL=https://www.axis-energyinc.com SITE_BASE=/ PUBLIC_SITE_MODE=production 
 
 On GitHub Actions these are read from **Settings → Secrets and variables → Actions**: tokens and the client secret under **Secrets** (`secrets.*`), everything else under **Variables** (`vars.*`).
 
+### Design framework and motion (2026-12-04)
+
+`docs/DESIGN.md` is the design record. Motion: `src/scripts/motion-d.ts` (one script for all
+pages) and `src/styles/motion-d.css`; the globe uses `d3-geo` and `topojson-*` at build time
+and in the browser (`src/components/FootprintMap.astro`). The preview ribbon is no longer
+rendered (`src/layouts/BaseLayout.astro`).
+
 ## 3. Hosting options
 
 Pick one. All serve the `dist/` folder.
