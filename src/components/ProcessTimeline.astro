@@ -14,6 +14,11 @@ const { steps } = Astro.props;
       </span>
       <h3>{step.title}</h3>
       <p>{step.body}</p>
+      {i < steps.length - 1 && (
+        <span class="timeline__switch" aria-hidden="true">
+          <i />
+        </span>
+      )}
     </li>
   ))}
 </ol>
@@ -130,6 +135,104 @@ const { steps } = Astro.props;
       box-shadow:
         0 0 0 4px #fff,
         0 0 0 calc(4px + var(--lit) * 6px) rgba(63, 207, 196, calc(var(--lit) * 0.35));
+    }
+  }
+
+  /* Framework round 2 (docs/DESIGN.md, one-line diagram): the process reads as a circuit. As
+     the section scrolls, current fills the line step by step; before each step a knife switch
+     closes, then the step energizes. Reduced motion: every switch closed, every step lit. */
+  .timeline__switch {
+    display: none;
+  }
+
+  @media (min-width: 900px) {
+    .timeline__step {
+      --close: clamp(0, calc((var(--p, 1) * var(--n) - var(--k) - 1 + 0.35) * 4), 1);
+      background:
+        linear-gradient(rgba(63, 207, 196, calc(var(--lit) * 0.07)), rgba(63, 207, 196, calc(var(--lit) * 0.07))),
+        var(--surface);
+    }
+
+    .timeline {
+      column-gap: 2.75rem;
+    }
+
+    .timeline__step::before {
+      right: -2.75rem;
+    }
+
+    .timeline__step:nth-child(3n)::before,
+    .timeline__step:last-child::before {
+      right: 1.4rem;
+    }
+
+    /* The step marker lights without covering the step number. */
+    .timeline__step::after {
+      transform: scale(calc(1 + var(--lit) * 0.25));
+      box-shadow:
+        0 0 0 4px #fff,
+        0 0 calc(var(--lit) * 10px) rgba(63, 207, 196, calc(var(--lit) * 0.8));
+    }
+
+    .timeline__switch {
+      display: block;
+      position: absolute;
+      top: calc(1.6rem - 13px);
+      right: -1.375rem;
+      z-index: 2;
+      width: 36px;
+      height: 26px;
+      transform: translateX(50%);
+    }
+
+    .timeline__step:nth-child(3n) .timeline__switch {
+      display: none;
+    }
+
+    .timeline__switch::before,
+    .timeline__switch::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      margin-top: -4px;
+      border-radius: 50%;
+      background: var(--brand-navy);
+      box-shadow: 0 0 0 2px var(--d-base, #fff);
+    }
+
+    .timeline__switch::before {
+      left: 0;
+    }
+
+    .timeline__switch::after {
+      right: 0;
+    }
+
+    .timeline__switch i {
+      position: absolute;
+      left: 4px;
+      top: 50%;
+      width: 28px;
+      height: 3px;
+      margin-top: -1.5px;
+      border-radius: 2px;
+      background: var(--brand-navy);
+      transform-origin: 0 50%;
+      transform: rotate(calc(-38deg * (1 - var(--close))));
+      box-shadow: 0 0 calc(var(--close) * 8px) rgba(63, 207, 196, calc(var(--close) * 0.9));
+      transition: transform 160ms cubic-bezier(0.6, 0, 0.8, 0.2);
+    }
+
+    .timeline__step h3 {
+      transition: color 300ms ease;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .timeline__switch i {
+      transform: none !important;
     }
   }
 </style>

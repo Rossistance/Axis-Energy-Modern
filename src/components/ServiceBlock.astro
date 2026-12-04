@@ -29,8 +29,9 @@ const { group, photo, flip = false, detail } = Astro.props;
         {detail && <p class="service-block__detail">{detail}</p>}
       </div>
       {photo && (
-        <figure class="photo service-block__photo" data-reveal>
+        <figure class="photo service-block__photo" data-m="wipe">
           <Image
+            data-parallax="0.12"
             src={photo.src}
             alt={photo.alt}
             widths={[480, 800]}
@@ -165,6 +166,34 @@ const { group, photo, flip = false, detail } = Astro.props;
 
     .service-block--flip .service-block__top > :last-child {
       order: -1;
+    }
+  }
+
+  /* Framework round 2: the photo wipes open and drifts in its frame, its caption on dark
+     glass; each list's ticks draw in one after another. */
+  .service-block__photo {
+    overflow: clip;
+  }
+
+  .service-block__photo :global(img) {
+    scale: 1.12;
+  }
+
+  .service-block__photo :global(.photo__caption) {
+    background: var(--d-glass-dark-bg);
+    -webkit-backdrop-filter: var(--d-glass-dark-blur);
+    backdrop-filter: var(--d-glass-dark-blur);
+    box-shadow: var(--d-glass-dark-edge);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.md) .service-col li::before {
+      transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition-delay: calc(400ms + var(--i, 0) * 120ms);
+    }
+
+    :global(html.md) .service-block__cols:not(.m-in) .service-col li::before {
+      transform: scale(0);
     }
   }
 </style>
