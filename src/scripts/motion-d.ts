@@ -31,10 +31,14 @@ document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
 document.querySelectorAll<HTMLElement>('[data-reveal-group]').forEach((el) => {
   el.setAttribute('data-m-stagger', '');
 });
+// Photos in content wipe open as they arrive (framework templates).
+document.querySelectorAll<HTMLElement>('main figure.photo-frame, main figure.photo, main .market-project__thumb').forEach((fig) => {
+  if (!fig.dataset.m && !fig.closest('[data-m], [data-m-stagger]')) fig.dataset.m = 'wipe';
+});
 
 /* ---------- Split headings into words that rise from a mask ---------- */
 const splitTargets = document.querySelectorAll<HTMLElement>(
-  '[data-m-split], #hero-title, .section-heading h2, .page-hero__copy h1, .three-ps h2, .footprint__head h2, .cta-band h2',
+  '[data-m-split], #hero-title, .section-heading h2, .page-hero__copy h1, .three-ps h2, .footprint__head h2, .cta-band h2, main section > .container > h2, main section > .container > div > h2, main .split h2',
 );
 splitTargets.forEach((el) => {
   if (el.dataset.split === 'done' || el.children.length) return;
@@ -264,6 +268,7 @@ if (header && !reduce) {
       const busy = header.contains(document.activeElement) || header.querySelector('[aria-expanded="true"]');
       if (down && y > 480 && !busy) header.classList.add('is-tucked');
       else if (up || y < 200) header.classList.remove('is-tucked');
+      root.classList.toggle('header-tucked', header.classList.contains('is-tucked'));
       if (Math.abs(y - lastY) > 4) lastY = y;
     },
     { passive: true },
@@ -420,4 +425,28 @@ document.querySelectorAll<HTMLElement>('.page-hero').forEach((hero) => {
   set();
   window.addEventListener('resize', set);
   document.fonts?.ready.then(set);
+});
+
+
+/* ---------- Templates (framework rounds 4-9) ---------- */
+// Cards that lead somewhere tilt like the home cards.
+document.querySelectorAll<HTMLElement>('main .card').forEach((card) => {
+  if (card.closest('form') || card.hasAttribute('data-tilt')) return;
+  if (card.querySelector('a[href]') || card.matches('a[href]')) card.setAttribute('data-tilt', '');
+});
+// Project figures roll like the other figures (numbers only; text figures stay still).
+document.querySelectorAll<HTMLElement>('.figures__item:not(.figures__item--text) dd').forEach((dd) => {
+  if (/\d/.test(dd.textContent ?? '') && !reduce) {
+    dd.setAttribute('data-odometer', '');
+    odometer(dd);
+    new IntersectionObserver(
+      ([e], io) => {
+        if (e.isIntersecting) {
+          showSoon(dd);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -15% 0px' },
+    ).observe(dd);
+  }
 });

@@ -544,10 +544,7 @@ html.md body::after {
 
 /* Odometer digits keep their figure's gradient text (bug: the rolled digits were invisible
    because gradient text does not reach transformed children). */
-html.md .odo,
-html.md .odo-col,
-html.md .odo-col > span,
-html.md .odo-ch {
+html.md .stat__value :is(.odo, .odo-col, .odo-col > span, .odo-ch) {
   background-image: inherit;
   -webkit-background-clip: text;
   background-clip: text;
@@ -558,4 +555,118 @@ html.md .odo-ch {
 /* History: only the text steps in, so the year never runs into its marker. */
 html.md:not(.md-reduce) .heritage.is-reading > .is-focus > .heritage__year {
   transform: none;
+}
+
+
+/* ---------- Templates (framework rounds 4-9, docs/DESIGN.md) ---------- */
+
+/* Sticky sub-navigation: dark-on-light glass, and it rises to the top when the header tucks. */
+html.md .subnav {
+  background: var(--d-glass-light-bg);
+  -webkit-backdrop-filter: var(--d-glass-light-blur);
+  backdrop-filter: var(--d-glass-light-blur);
+  box-shadow: var(--d-glass-light-edge), 0 10px 24px -20px rgba(0, 35, 82, 0.4);
+  transition: top 500ms var(--m-ease);
+}
+
+html.md.header-tucked .subnav {
+  top: 0;
+}
+
+/* Photos in content: hover brings them closer. */
+html.md main :is(figure.photo-frame, figure.photo, .market-project__thumb) {
+  overflow: clip;
+}
+
+html.md main :is(figure.photo-frame, figure.photo, .market-project__thumb) img {
+  transition: transform 1.2s var(--m-ease);
+}
+
+html.md main :is(figure.photo-frame, figure.photo):hover img,
+html.md .market-project:hover .market-project__thumb img {
+  transform: scale(1.05);
+}
+
+/* Market project rows energize on hover: an aqua edge draws down the left side. */
+html.md .market-project {
+  position: relative;
+}
+
+html.md .market-project::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12%;
+  bottom: 12%;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(var(--aqua-400), var(--brand-green));
+  transform: scaleY(0);
+  transition: transform 450ms var(--m-ease);
+}
+
+html.md .market-project:hover::before,
+html.md .market-project:focus-visible::before {
+  transform: scaleY(1);
+}
+
+/* Project figures: tabular odometer, same as the stat strip. */
+html.md .figures dd[data-odometer] .odo {
+  height: 1.1em;
+}
+
+html.md .figures dd[data-odometer] .odo-col > span {
+  height: 1.1em;
+}
+
+html.md .figures dd[data-odometer].m-in .odo-col {
+  transform: translateY(calc(var(--d) * -1.1em));
+}
+
+/* Forms: fields glow aqua when focused, labels answer; steps slide in; the progress bar
+   fills with a sweep. */
+html.md .form :is(input, select, textarea) {
+  transition:
+    border-color 250ms ease,
+    box-shadow 300ms ease,
+    background-color 250ms ease;
+}
+
+html.md .form :is(input, select, textarea):focus {
+  border-color: var(--aqua-400);
+  box-shadow:
+    0 0 0 3px rgba(63, 207, 196, 0.25),
+    0 10px 24px -18px rgba(0, 62, 120, 0.45);
+  background-color: #fff;
+}
+
+html.md .form .field:focus-within label,
+html.md .form label:has(+ :is(input, select, textarea):focus) {
+  color: var(--brand-blue);
+}
+
+html.md .steps__bar::after {
+  transition: transform 700ms var(--m-ease), background-color 300ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.md .form [data-step]:not([hidden]) {
+    animation: step-in 520ms var(--m-ease) both;
+  }
+
+  html.md .form__status:not(:empty) {
+    animation: step-in 420ms var(--m-ease) both;
+  }
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
